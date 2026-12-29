@@ -48,6 +48,10 @@ The first command verifies the [original study](study-v1.0/README.md) and its 11
 
 **Scope.** These are AI-assisted internal checks on an [archived EIA-930 extract](study-v1.0/SOURCES.md). The shifts are intentional. The single shared timestamp cannot establish the original source pairing or when a forecast first became available. This exercise cannot show how often anyone misaligns data or determine actual forecast quality in operations. See [the original ZIP](https://lab.sustainaius.com/auditor/hourly-alignment-study-v1.0.zip) for the frozen files. The weighting analysis is a separate extension in this repository.
 
+## Did the data change, or did the sample grow?
+
+[Compare two local snapshots](changes/README.md) using the same region and UTC hour ending. In two archived examples, California gained nine readings while New York kept the same 24 hours and changed its forecast version. The offline tool separates changes on common hours from changes in coverage. It also works with two CSVs in the format of this study.
+
 ## Give critical feedback
 
 [Open an issue](https://github.com/hussain2324252-ui/grid-evidence-lab-hourly-audit/issues/new/choose) or comment on the existing review question. A date, area, expected result and observed result are enough. Methodological objections are welcome even if you have no code to share. GitHub comments are public. Please use public or synthetic inputs only. The [Lab review worksheet](https://lab.sustainaius.com/review/) also lets you prepare a private note without posting to GitHub.
