@@ -1,0 +1,58 @@
+[
+  {
+    "test": "same_utc_end",
+    "rows": 4248,
+    "aligned": 4248,
+    "oneHourShifts": 0,
+    "unknown": 0,
+    "mae": 1943.665254237288
+  },
+  {
+    "test": "same_interval_different_basis",
+    "rows": 4248,
+    "aligned": 4248,
+    "oneHourShifts": 0,
+    "unknown": 0,
+    "mae": 1943.665254237288
+  },
+  {
+    "test": "basis_unknown",
+    "rows": 4248,
+    "aligned": 0,
+    "oneHourShifts": 0,
+    "unknown": 4248,
+    "mae": null
+  },
+  {
+    "test": "separate_labels_-1",
+    "rows": 4248,
+    "aligned": 0,
+    "oneHourShifts": 4248,
+    "unknown": 0,
+    "mae": null
+  },
+  {
+    "test": "shared_label_-1",
+    "rows": 4248,
+    "aligned": 4248,
+    "oneHourShifts": 0,
+    "unknown": 0,
+    "mae": 1531.90395480226
+  },
+  {
+    "test": "separate_labels_1",
+    "rows": 4248,
+    "aligned": 0,
+    "oneHourShifts": 4248,
+    "unknown": 0,
+    "mae": null
+  },
+  {
+    "test": "shared_label_1",
+    "rows": 4248,
+    "aligned": 4248,
+    "oneHourShifts": 0,
+    "unknown": 0,
+    "mae": 2966.8752354048966
+  }
+]

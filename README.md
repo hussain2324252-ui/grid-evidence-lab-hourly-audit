@@ -1,2 +1,55 @@
-# grid-evidence-lab-hourly-audit
-Grid Evidence Lab | Can a one-hour mismatch make a forecast look better? Reproduce a U.S. EIA-930 comparison for California ISO, PJM and AECI. Critical review, counterexamples and corrections welcome.
+# Can the wrong hour make a forecast look better?
+
+**Grid Evidence Lab** · U.S. electricity demand · December 29, 2026
+
+[Review the result on GitHub](https://github.com/hussain2324252-ui/grid-evidence-lab-hourly-audit/issues) · [Run the five browser checks](https://lab.sustainaius.com/auditor/#alignment) · [Inspect the source data](study-v1.0/energy.csv) · [Check a single PJM example](https://lab.sustainaius.com/review/#peak)
+
+We deliberately paired each demand reading with the forecast for the preceding delivery hour. The average absolute error fell **21.2%**, yet **2,336 of 4,248** individual errors grew. Another 1,907 shrank and 5 stayed the same. A few large changes can outweigh many smaller ones.
+
+**Question for reviewers.** If your team compared U.S. grid areas of different sizes, which metric would you publish first, and what decision would it support? A counterexample or a correction to the matching rule is especially useful.
+
+## Check the reasoning in two minutes
+
+On August 5, 2025, the PJM demand for the hour ending at 22:00 UTC was 124,851 MW. You can [read the three adjacent rows](study-v1.0/energy.csv#L1583-L1585) and subtract each forecast from the **same** demand.
+
+| Forecast delivery hour ending | Forecast (MW) | Demand minus forecast (MW) |
+| --- | ---: | ---: |
+| 21:00 · preceding | 127,817 | −2,966 |
+| 22:00 · archived match | 126,651 | −1,800 |
+| 23:00 · following | 123,704 | +1,147 |
+
+The following hour gives the smallest absolute error here, but covers another interval. The table illustrates both directions. The comparison below always shifts to the preceding hour, even where that makes the error larger.
+
+## What changes when each area gets equal weight?
+
+Each area contributes 1,416 hourly observations from August 2 through September 29, 2025. All dates use the UTC date of the hour ending. We used one fixed sample of California ISO (CISO), PJM and Associated Electric Cooperative (AECI). The 4,392-row archive includes the boundary dates needed to test both neighboring hours.
+
+| Score over the same 4,248 pairs | Archive | Preceding hour |
+| --- | ---: | ---: |
+| Mean absolute error (MW) | 1,943.67 | 1,531.90 |
+| Pooled weighted absolute percentage error (WAPE) | 4.5017% | 3.5480% |
+| Mean of the three area WAPEs | 4.1326% | 4.9821% |
+
+Pooled WAPE divides the sum of absolute errors by the sum of demand and multiplies by 100. Giving each area equal weight means computing that percentage separately in each area and averaging the three results. The smaller AECI system then has more influence. Its own WAPE rises from 1.3988% to 5.8513%.
+
+As a separate check, we recalculated the metrics within each UTC date. On [56 of 59 dates](sensitivity/daily.csv), pooled MW error fell while the mean of area WAPEs rose. August 31, September 5 and September 28 were exceptions. Dates may be dependent. These are descriptive counts from this sample.
+
+## Reproduce locally
+
+Download the repository using **Code → Download ZIP**, extract it and open the extracted folder. Review the scripts before running them. Python 3.9 or later and its standard library are enough. On Windows, replace `python3` with `py -3` if needed.
+
+```sh
+python3 -B study-v1.0/verify.py
+python3 -B sensitivity/compare.py
+python3 -B sensitivity/verify_sql.py
+```
+
+The first command verifies the [original study](study-v1.0/README.md) and its 11-file manifest. Add `--engine` to that command for seven extra checks using Node.js 18 or later. The second command reproduces the daily table and prints summary values. The third uses [SQLite](sensitivity/check.sql) to recompute the full-window result in memory. All run offline.
+
+**Scope.** These are AI-assisted internal checks on an [archived EIA-930 extract](study-v1.0/SOURCES.md). The shifts are intentional. The single shared timestamp cannot establish the original source pairing or when a forecast first became available. This exercise cannot show how often anyone misaligns data or determine actual forecast quality in operations. See [the original ZIP](https://lab.sustainaius.com/auditor/hourly-alignment-study-v1.0.zip) for the frozen files. The weighting analysis is a separate extension in this repository.
+
+## Give critical feedback
+
+[Open an issue](https://github.com/hussain2324252-ui/grid-evidence-lab-hourly-audit/issues/new/choose) or comment on the existing review question. A date, area, expected result and observed result are enough. Methodological objections are welcome even if you have no code to share. GitHub comments are public. Please use public or synthetic inputs only. The [Lab review worksheet](https://lab.sustainaius.com/review/) also lets you prepare a private note without posting to GitHub.
+
+See [how findings are handled](CONTRIBUTING.md). The Lab prepared both implementations. Agreement between them does not establish independent review.
