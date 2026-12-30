@@ -1,3 +1,4 @@
 # The study manifest covers exact bytes, including line endings.
 study-v1.0/** -text
 sensitivity/*.csv -text
+margin-v1/percentiles-v1.csv -text

@@ -22,6 +22,19 @@ The program accepts whole percentiles from 50 through 100 and whole MW from 0 th
 
 To compare the browser engine with Python for all 51 percentiles and three grid areas, run `node margin-v1/test.mjs` with Node.js 22+ and Python 3 on your path. This also checks fixed margins, missing or repeated hours and the hourly export. The standalone ZIP places the CSV beside its script. The GitHub copy reads the same bytes from the original study directory.
 
+## Download or regenerate the complete results
+
+The [153-row comparison CSV](percentiles-v1.csv) contains all 51 percentile settings for each of the three grid areas. These are calculated results from the [hourly input](../study-v1.0/energy.csv). The [public data page](https://lab.sustainaius.com/buffer/data/#percentiles) provides the matching download.
+
+From the repository root, verify the released file or write a new copy with Python 3.9 or later.
+
+    python3 -B margin-v1/export.py --verify
+    python3 -B margin-v1/export.py > comparison.csv
+
+Rows run from P50 through P100, with CISO, PJM and AECI in that order. The rank counts from one. The margin and maximum remaining gap use MW. The sum of remaining gaps and the unused margin over the hourly intervals use MWh. Counts, including the longest consecutive run above the margin, use hours. Coverage is 100 times the covered hours divided by 720, rounded to six decimal places. UTC hour endings determine the months. Every row uses the same September observations for its area, so the comparisons share a test set.
+
+The result file uses ASCII with LF line endings and has SHA-256 digest `15afb21313da7e5b94235227e3c6ce60bcec2299102576bc7cefd997af505f1a`. The two implementations compare the screen calculation with every published row.
+
 ## Reproduce the arithmetic
 
 1. Match the area and UTC hour ending. Use all hour endings from 00 through 23 UTC on each date. For each hour compute the positive gap in MW as the larger of zero and actual demand minus the forecast. This keeps hours when the forecast met or exceeded demand.

@@ -62,6 +62,11 @@ function verifyExport(s) {
   })
 }
 
+// The released CSV must also agree with the JS engine, including its rounding and row order.
+const table = readFileSync(here('percentiles-v1.csv'), 'ascii').split('\n')
+assert.equal(table.pop(),'')
+assert.equal(table.shift(),'region,august_2025_percentile,rank_of_744,buffer_mw,september_2025_hours,covered_hours,exceeded_hours,coverage_pct,max_residual_mw,residual_mwh,longest_run_hours,unused_mwh')
+assert.equal(table.length,153)
 const oracle = reference()
 assert.equal(oracle.length,51)
 for(const [area,rows] of grids) {
@@ -77,6 +82,11 @@ for(const [area,rows] of grids) {
     const expected = ref.areas[area]
     const mw = engine.rankBuffer(train, p)
     assert.ok(mw >= previous)
+    const index = (p-50)*3+['CISO','PJM','AECI'].indexOf(area)
+    const result = engine.score(test,mw)
+    assert.equal(table[index], [area,p,Math.ceil(train.length*p/100),mw,test.length,
+      test.length-result.exceeded_hours,result.exceeded_hours,result.coverage_pct.toFixed(6),
+      result.max_residual_mw,result.residual_mwh,result.longest_run_hours,result.unused_mwh].join(','))
     previous = mw
     for(const [rule, buffer] of [['calibrated',mw],['fixed',500],['zero',0]]) {
       verifyScore(test, buffer, expected[rule], [area,p,rule].join(' '))

@@ -12,6 +12,8 @@ Grid Evidence Lab offers offline Python, JavaScript and SQLite checks for hourly
 
 The August 2025 90th percentile of positive gaps, counting zero gaps, yielded September coverage of **90.83% for CISO, 94.17% for PJM and 85.69% for AECI**. Each test includes 720 hours. The [calculation method](https://lab.sustainaius.com/buffer/method/) explains why this historical comparison cannot determine operational reserve needs. The Python and JavaScript implementations use the same CSV and can be compared on 153 area and percentile combinations.
 
+[Inspect all 153 results](margin-v1/percentiles-v1.csv) · [Verify the CSV with Python](margin-v1/README.md#download-or-regenerate-the-complete-results)
+
 ## Can the wrong hour make a forecast look better?
 
 **Grid Evidence Lab** · U.S. electricity demand · December 29, 2026
