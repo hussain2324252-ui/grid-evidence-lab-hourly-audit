@@ -6,10 +6,23 @@ Grid Evidence Lab offers offline Python, JavaScript and SQLite checks for hourly
 
 | Research question | Reproduce it | Inspect the results |
 | --- | --- | --- |
+| Did either peak match the published hour? | [Peak Check Reference Hours 1.1](https://lab.sustainaius.com/peak-check/reference/) | [All 21 answers and source reports](api/reference_hours.csv) |
 | Did more readings lower the average, and do all three areas meet their margins together? | [Two reporting checks](reporting-v1/README.md) | [California pair data](reporting-v1/california.csv) |
 | How often does a margin set in August cover demand in September? | [Forecast buffer test](margin-v1/README.md) | [Margin Lab](https://lab.sustainaius.com/buffer/) |
 | Did the source values change, or did the sample grow? | [Snapshot comparison](changes/README.md) | [Forecast verification](https://lab.sustainaius.com/verify/) |
 | Does shifting delivery hours affect the reported error? | [Hourly pairing study](study-v1.0/README.md) | [Interactive auditor](https://lab.sustainaius.com/auditor/) |
+
+## Peak Check Reference Hours 1.1
+
+[Open an ISO New England case](https://lab.sustainaius.com/peak-check/reference/#ISNE-2026-09-10) or [a PJM case](https://lab.sustainaius.com/peak-check/reference/#PJM-2026-09-01). To work offline, download [the standalone HTML](api/Peak_Check_Reference_Hours.html) using **Download raw file** and open it locally. No account is needed.
+
+1. Choose a report and identify the interval it asks about. Hour ending 18 covers 17:00–18:00 local time. Each report supplies the reference time only.
+2. Compare demand minus forecast in the same EIA row at the reference hour, demand peak and forecast peak. The earliest maximum wins a tie. On September 10 in New England, the reference gap is +82 MW and both peak gaps are −54 MW.
+3. Save a JSON result locally with the source date, version and interval. For your own data, keep the 24-hour input separately. Only the built-in public examples have case links. No result is sent back to the Lab.
+
+For a reproducible check, keep the HTML, [comparison file](api/reference_hours.csv) and [Python checker](api/check_reference_hours.py) in the same folder. Run `python3 check_reference_hours.py` with Python 3.10 or later. This checks all 63 hour and gap pairs. To check a built-in JSON export too, append its filename to the command. The check establishes numerical agreement only.
+
+The 16 examples for 2026 use [EIA-930](https://www.eia.gov/electricity/930-content/about.html) Balance files archived on December 23, 2026. The five 2025 cases use selected hourly records from [Catalyst Cooperative, PUDL v2026.12.0](https://s3.us-west-2.amazonaws.com/pudl.catalyst.coop/v2026.12.0/core_eia930__hourly_operations.parquet), adapted into local operating days under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The one-hour energy values are expressed as average MW. Each row of the comparison file links to the original PJM or ISO New England report. This comparison does not reconstruct capacity charges or an operator’s unrestricted load.
 
 ## Forecast buffer comparison
 
