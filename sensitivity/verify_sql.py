@@ -1,5 +1,7 @@
 """Run check.sql with Python's SQLite module, entirely in memory."""
 import csv
+import hashlib
+import io
 from pathlib import Path
 import sqlite3
 
@@ -7,7 +9,11 @@ HERE = Path(__file__).resolve().parent
 db = sqlite3.connect(":memory:")
 db.execute("CREATE TABLE energy (region TEXT, hour_ending_utc TEXT, actual_mw INTEGER, "
            "forecast_mw INTEGER, PRIMARY KEY (region, hour_ending_utc))")
-with (HERE.parent / "study-v1.0" / "energy.csv").open(newline="", encoding="utf-8") as source:
+with (HERE.parent / "study-v1.0" / "energy.csv").open("rb") as stream:
+    data = stream.read(163624)
+if hashlib.sha256(data).hexdigest() != "3e2607fc4f82d62f3dc4fd8b83572020218d4aeca21b1b4c73c5bdf3fbd78d3a":
+    raise ValueError("Restore the original archived energy.csv before running this verification")
+with io.StringIO(data.decode("utf-8"), newline="") as source:
     rows = csv.reader(source)
     if next(rows) != ["region", "hour_ending_utc", "actual_mw", "forecast_mw"]:
         raise ValueError("Unexpected header")

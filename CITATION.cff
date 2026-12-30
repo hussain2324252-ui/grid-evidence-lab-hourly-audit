@@ -1,0 +1,16 @@
+cff-version: 1.2.0
+message: "Cite the software and identify the specific study folder, commit and input snapshot you used."
+title: "Grid Evidence Lab: U.S. electricity demand forecast verification with EIA-930"
+type: software
+authors:
+  - family-names: Mahmood
+    given-names: Muhammad Aamir
+repository-code: "https://github.com/hussain2324252-ui/grid-evidence-lab-hourly-audit"
+url: "https://lab.sustainaius.com/"
+keywords:
+  - electricity demand
+  - forecast verification
+  - EIA-930
+  - time series
+  - data quality
+  - reproducible research

@@ -1,4 +1,18 @@
-# Can the wrong hour make a forecast look better?
+# U.S. electricity demand forecast verification with EIA-930
+
+Grid Evidence Lab offers offline Python, JavaScript and SQLite checks for hourly forecast alignment, revised data and one-sided forecast errors. Use the same archived observations for California ISO, PJM and Associated Electric Cooperative.
+
+| Research question | Reproduce it | Inspect the results |
+| --- | --- | --- |
+| How often does a margin set in August cover demand in September? | [Forecast buffer test](margin-v1/README.md) | [Margin Lab](https://lab.sustainaius.com/buffer/) |
+| Did the source values change, or did the sample grow? | [Snapshot comparison](changes/README.md) | [Forecast verification](https://lab.sustainaius.com/verify/) |
+| Does shifting delivery hours affect the reported error? | [Hourly pairing study](study-v1.0/README.md) | [Interactive auditor](https://lab.sustainaius.com/auditor/) |
+
+## Forecast buffer comparison
+
+The August 2025 90th percentile of positive gaps, counting zero gaps, yielded September coverage of **90.83% for CISO, 94.17% for PJM and 85.69% for AECI**. Each test includes 720 hours. The [calculation method](https://lab.sustainaius.com/buffer/method/) explains why this historical comparison cannot determine operational reserve needs. The Python and JavaScript implementations use the same CSV and can be compared on 153 area and percentile combinations.
+
+## Can the wrong hour make a forecast look better?
 
 **Grid Evidence Lab** · U.S. electricity demand · December 29, 2026
 
@@ -42,9 +56,11 @@ Download the repository using **Code → Download ZIP**, extract it and open the
 python3 -B study-v1.0/verify.py
 python3 -B sensitivity/compare.py
 python3 -B sensitivity/verify_sql.py
+python3 -B changes/test_changes.py
+python3 -B margin-v1/check.py
 ```
 
-The first command verifies the [original study](study-v1.0/README.md) and its 11-file manifest. Add `--engine` to that command for seven extra checks using Node.js 18 or later. The second command reproduces the daily table and prints summary values. The third uses [SQLite](sensitivity/check.sql) to recompute the full-window result in memory. All run offline.
+The first command verifies the [original study](study-v1.0/README.md) and its 11-file manifest. Add `--engine` to that command for seven extra checks using Node.js 18 or later. The second command reproduces the daily table and prints summary values. The third uses [SQLite](sensitivity/check.sql) to recompute the full-window result in memory. The last two commands check snapshot comparisons and replay the forecast buffer test. All run offline.
 
 **Scope.** These are AI-assisted internal checks on an [archived EIA-930 extract](study-v1.0/SOURCES.md). The shifts are intentional. The single shared timestamp cannot establish the original source pairing or when a forecast first became available. This exercise cannot show how often anyone misaligns data or determine actual forecast quality in operations. See [the original ZIP](https://lab.sustainaius.com/auditor/hourly-alignment-study-v1.0.zip) for the frozen files. The weighting analysis is a separate extension in this repository.
 
