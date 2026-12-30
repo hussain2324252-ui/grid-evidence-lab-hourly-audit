@@ -6,3 +6,16 @@ __pycache__/
 !.env.example
 /local-data/
 /private-exports/
+# Private keys and local connection configuration
+*.pem
+*.p12
+*.pfx
+*.key
+.npmrc
+.netrc
+.secrets/
+.venv*/
+# Calculator exports can contain user input or review notes
+margin-*-review.txt
+margin-*-hourly.csv
+margin-*-summary.csv

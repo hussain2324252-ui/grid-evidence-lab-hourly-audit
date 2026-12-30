@@ -5,6 +5,11 @@ type: software
 authors:
   - family-names: Mahmood
     given-names: Muhammad Aamir
+    orcid: "https://orcid.org/0009-0007-4452-2627"
+abstract: >-
+  Offline Python, JavaScript and SQLite checks of U.S. electricity demand
+  forecasts from EIA-930. The studies compare hourly alignment, data revisions
+  and coverage of fixed forecast margins in three grid areas.
 repository-code: "https://github.com/hussain2324252-ui/grid-evidence-lab-hourly-audit"
 url: "https://lab.sustainaius.com/"
 keywords:
@@ -14,3 +19,6 @@ keywords:
   - time series
   - data quality
   - reproducible research
+  - forecast errors
+  - forecast coverage
+  - hourly alignment

@@ -2,6 +2,8 @@
 
 Grid Evidence Lab offers offline Python, JavaScript and SQLite checks for hourly forecast alignment, revised data and one-sided forecast errors. Use the same archived observations for California ISO, PJM and Associated Electric Cooperative.
 
+[Muhammad Aamir Mahmood](https://www.sustainaius.com/about/index.html) · [ORCID](https://orcid.org/0009-0007-4452-2627) · [Cite this software](CITATION.cff) · [Report a security concern privately](SECURITY.md)
+
 | Research question | Reproduce it | Inspect the results |
 | --- | --- | --- |
 | Did more readings lower the average, and do all three areas meet their margins together? | [Two reporting checks](reporting-v1/README.md) | [California pair data](reporting-v1/california.csv) |
@@ -14,6 +16,15 @@ Grid Evidence Lab offers offline Python, JavaScript and SQLite checks for hourly
 The August 2025 90th percentile of positive gaps, counting zero gaps, yielded September coverage of **90.83% for CISO, 94.17% for PJM and 85.69% for AECI**. Each test includes 720 hours. The [calculation method](https://lab.sustainaius.com/buffer/method/) explains why this historical comparison cannot determine operational reserve needs. The Python and JavaScript implementations use the same CSV and can be compared on 153 area and percentile combinations.
 
 [Inspect all 153 results](margin-v1/percentiles-v1.csv) · [Verify the CSV with Python](margin-v1/README.md#download-or-regenerate-the-complete-results)
+
+### Reproduce a specific version
+
+Use the [December 30 research snapshot](https://github.com/hussain2324252-ui/grid-evidence-lab-hourly-audit/tree/89f008af5d7dd5db6ab63707a3422386fd198cec) for the published comparison. Its [153 results](https://github.com/hussain2324252-ui/grid-evidence-lab-hourly-audit/blob/89f008af5d7dd5db6ab63707a3422386fd198cec/margin-v1/percentiles-v1.csv) and [input records](https://github.com/hussain2324252-ui/grid-evidence-lab-hourly-audit/blob/89f008af5d7dd5db6ab63707a3422386fd198cec/study-v1.0/energy.csv) belong together. Run these commands in the repository root with Python 3.9 or later and Node.js 22 or later.
+
+    python3 -B margin-v1/export.py --verify
+    node margin-v1/test.mjs
+
+The first command rebuilds the results from the hourly data. The second checks every result with a separate JavaScript implementation. For a citation, include the study folder, commit and test period. Download the calculator reference in [RIS](https://lab.sustainaius.com/buffer/margin-v1.ris) or [BibTeX](https://lab.sustainaius.com/buffer/margin-v1.bib).
 
 ## Can the wrong hour make a forecast look better?
 
