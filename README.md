@@ -4,6 +4,7 @@ Grid Evidence Lab offers offline Python, JavaScript and SQLite checks for hourly
 
 | Research question | Reproduce it | Inspect the results |
 | --- | --- | --- |
+| Did more readings lower the average, and do all three areas meet their margins together? | [Two reporting checks](reporting-v1/README.md) | [California pair data](reporting-v1/california.csv) |
 | How often does a margin set in August cover demand in September? | [Forecast buffer test](margin-v1/README.md) | [Margin Lab](https://lab.sustainaius.com/buffer/) |
 | Did the source values change, or did the sample grow? | [Snapshot comparison](changes/README.md) | [Forecast verification](https://lab.sustainaius.com/verify/) |
 | Does shifting delivery hours affect the reported error? | [Hourly pairing study](study-v1.0/README.md) | [Interactive auditor](https://lab.sustainaius.com/auditor/) |
