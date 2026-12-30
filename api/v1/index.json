@@ -1,0 +1,34 @@
+{
+  "schema": "gel.regional.v1",
+  "as_of": "2026-12-30",
+  "mode": "Static research snapshot. HTTP GET only.",
+  "files": [
+    "clock.json",
+    "peaks.json",
+    "history.json",
+    "prior.json"
+  ],
+  "checks": [
+    "check.py",
+    "examples.csv",
+    "history.py"
+  ],
+  "source_files": [
+    {
+      "file": "EIA930_BALANCE_2025_Jul_Dec.csv",
+      "sha256": "1146158b972439db7c7f4cc7d0491e07644ddbf244d03b8ecb44cb2c833d10f1",
+      "url": "https://www.eia.gov/electricity/gridmonitor/sixMonthFiles/EIA930_BALANCE_2025_Jul_Dec.csv"
+    },
+    {
+      "file": "EIA930_BALANCE_2026_Jan_Jun.csv",
+      "sha256": "c4ee108252941b43117f6284bd2aa0d7f9a27cfdc9089ff4e2ba66d553b9beec",
+      "url": "https://www.eia.gov/electricity/gridmonitor/sixMonthFiles/EIA930_BALANCE_2026_Jan_Jun.csv"
+    },
+    {
+      "file": "EIA930_BALANCE_2026_Jul_Dec.csv",
+      "sha256": "3b2165f961a2292a37df533ce74f442459e6ca6caa12fad17924983fc940be19",
+      "url": "https://www.eia.gov/electricity/gridmonitor/sixMonthFiles/EIA930_BALANCE_2026_Jul_Dec.csv"
+    }
+  ],
+  "limits": "Historical analysis. No operational recommendations or evidence of adoption."
+}

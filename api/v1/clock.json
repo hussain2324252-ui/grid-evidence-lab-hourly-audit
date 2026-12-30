@@ -1,0 +1,51 @@
+{
+  "unit": "MW, daily sums of hourly absolute error before division by pair count",
+  "days_after_clock_change": [
+    "2025-11-03",
+    "2026-03-09",
+    "2026-11-02"
+  ],
+  "calculation": "Compare three estimates against each target load. Use the reported forecast, the previous date at the same ordinal, and demand exactly 24 hours earlier. Read README.md for inclusion rules.",
+  "affected_code_days": 151,
+  "comparable": 93,
+  "reversed": 2,
+  "unchanged": 91,
+  "withheld": 58,
+  "controls_matched": 8640,
+  "examples": [
+    {
+      "transition": "2025-11-02",
+      "area": "LDWP",
+      "region": "CAL",
+      "previous_hours": 25,
+      "joined_lag23": 0,
+      "joined_lag24": 0,
+      "joined_lag25": 24,
+      "unmatched": 0,
+      "blank": 0,
+      "nonpositive": 0,
+      "valid_common": 24,
+      "forecast_abs_sum": 2419,
+      "ordinal_abs_sum": 2850,
+      "utc24_abs_sum": 2303,
+      "decision": "reversal"
+    },
+    {
+      "transition": "2026-11-01",
+      "area": "BPAT",
+      "region": "NW",
+      "previous_hours": 25,
+      "joined_lag23": 0,
+      "joined_lag24": 0,
+      "joined_lag25": 24,
+      "unmatched": 0,
+      "blank": 0,
+      "nonpositive": 0,
+      "valid_common": 24,
+      "forecast_abs_sum": 6074,
+      "ordinal_abs_sum": 7240,
+      "utc24_abs_sum": 5342,
+      "decision": "reversal"
+    }
+  ]
+}
