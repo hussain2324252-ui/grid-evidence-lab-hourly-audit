@@ -1,6 +1,6 @@
 # Daily grid checks
 
-2027-01-01 05:35 UTC · [Run log](https://github.com/hussain2324252-ui/grid-evidence-lab-hourly-audit/actions/runs/53095290855) · [Tracker](https://www.sustainaius.com/forecast-log/) · [Replay](https://www.sustainaius.com/forecast-replay/)
+2027-01-01 05:37 UTC · [Run log](https://github.com/hussain2324252-ui/grid-evidence-lab-hourly-audit/actions/runs/53095510415) · [Tracker](https://www.sustainaius.com/forecast-log/) · [Replay](https://www.sustainaius.com/forecast-replay/)
 
 Automated checks of archived examples and public data. These runs do not establish outside use, publication at issue or forecasting skill.
 
@@ -18,7 +18,7 @@ Automated checks of archived examples and public data. These runs do not establi
 | Reporting coverage | Passed |
 | Peak Check | Passed for both peaks in three areas |
 | Original comparison archive including optional case | Passed |
-| Forecast Replay | Page reachable, content check only |
+| Forecast Replay | Page reachable, example values present, recomputed margins +8 and -26 MW |
 | Tracker copy (UTC) | 2026-12-31 23:48 |
 | Feed status | Review eia |
 | California operator and forecast | 327 of 408 listed hours paired |
@@ -26,7 +26,8 @@ Automated checks of archived examples and public data. These runs do not establi
 | Previous 24 hours including that start | 24 pairs, mean absolute gap 2,295.09 MW |
 | Snapshot SHA-256 | 8f68a0affd25fc8a32e1f4ad9b6d7b185749d5c8ae8708d82ede2888b1425ff7 |
 | Public tracker | Parsed |
+| EIA Open Data | Unavailable. No replacement data used. |
 
 Checks needing attention — none failed. See feed status for warnings.
 
-The operator comparison uses the latest available values and UTC interval starts. Missing data stay missing. A delayed federal feed is separate from the operator series.
+The separate rolling EIA check uses hourly period labels in UTC. A difference between downloads does not establish when a forecast was first issued. The operator comparison uses the latest available values and UTC interval starts. Missing data stay missing. A delayed federal feed is separate from the operator series.
