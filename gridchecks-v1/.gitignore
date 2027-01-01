@@ -1,0 +1,7 @@
+*.parquet
+.venv/
+proposal/
+*-local.json
+replay.json
+pudl*.csv
+gridstatus-*.csv

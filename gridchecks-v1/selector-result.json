@@ -1,0 +1,22 @@
+{
+  "input_orders_passed": 2,
+  "controlled_fixture": true,
+  "selected": [
+    {
+      "line": 2,
+      "region": "CISO",
+      "t": "2025-08-22T02:00:00Z",
+      "actual": 43665,
+      "forecast": 44095,
+      "error": 430
+    },
+    {
+      "line": 3,
+      "region": "CISO",
+      "t": "2025-08-22T03:00:00Z",
+      "actual": 43860,
+      "forecast": 42869,
+      "error": -991
+    }
+  ]
+}
