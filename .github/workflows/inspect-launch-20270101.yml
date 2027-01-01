@@ -1,0 +1,27 @@
+name: Inspect the public Jupyter launch archive once
+on:
+  push:
+    branches:
+      - examples/weather-and-peak-check
+    paths:
+      - .github/workflows/inspect-launch-20270101.yml
+permissions:
+  contents: read
+jobs:
+  archive:
+    if: github.repository == 'hussain2324252-ui/grid-evidence-lab-hourly-audit' && github.run_number == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Look up a single published notebook revision
+        run: |
+          set -eo pipefail
+          python3 check_launch.py | tee lookup.txt
+          echo '### Archive lookup only' >> "$GITHUB_STEP_SUMMARY"
+          echo 'Job status describes file processing. See the exact match count below.' >> "$GITHUB_STEP_SUMMARY"
+          echo '~~~text' >> "$GITHUB_STEP_SUMMARY"
+          cat lookup.txt >> "$GITHUB_STEP_SUMMARY"
+          echo '~~~' >> "$GITHUB_STEP_SUMMARY"
