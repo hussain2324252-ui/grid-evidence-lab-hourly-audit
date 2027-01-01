@@ -89,7 +89,7 @@ python3 -B margin-v1/check.py
 
 The first command verifies the [original study](study-v1.0/README.md) and its 11-file manifest. Add `--engine` to that command for seven extra checks using Node.js 18 or later. The second command reproduces the daily table and prints summary values. The third uses [SQLite](sensitivity/check.sql) to recompute the full-window result in memory. The last two commands check snapshot comparisons and replay the forecast buffer test. All run offline.
 
-**Scope.** These are AI-assisted internal checks on an [archived EIA-930 extract](study-v1.0/SOURCES.md). The shifts are intentional. The single shared timestamp cannot establish the original source pairing or when a forecast first became available. This exercise cannot show how often anyone misaligns data or determine actual forecast quality in operations. See [the original ZIP](https://lab.sustainaius.com/auditor/hourly-alignment-study-v1.0.zip) for the frozen files. The weighting analysis is a separate extension in this repository.
+**Scope.** These internal checks use an [archived EIA-930 extract](study-v1.0/SOURCES.md). The shifts are intentional. The single shared timestamp cannot establish the original source pairing or when a forecast first became available. This exercise cannot show how often anyone misaligns data or determine actual forecast quality in operations. See [the original ZIP](https://lab.sustainaius.com/auditor/hourly-alignment-study-v1.0.zip) for the frozen files. The weighting analysis is a separate extension in this repository.
 
 ## Did the data change, or did the sample grow?
 
