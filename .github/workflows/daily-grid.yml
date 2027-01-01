@@ -28,6 +28,9 @@ jobs:
           set -euo pipefail
           if git ls-remote --exit-code origin refs/heads/calculator-results >/dev/null; then
             git fetch --depth=1 origin refs/heads/calculator-results
+            if git cat-file -e FETCH_HEAD:operator.csv 2>/dev/null; then
+              git show FETCH_HEAD:operator.csv > "$RUNNER_TEMP/operator-old.csv"
+            fi
             if git cat-file -e FETCH_HEAD:observations.csv 2>/dev/null; then
               git show FETCH_HEAD:observations.csv > "$RUNNER_TEMP/prior.csv"
             fi
@@ -105,6 +108,26 @@ jobs:
                       if not all(math.isfinite(x) and x>0 for x in (f,y)): raise ValueError('Invalid input')
                       pairs.append((start, y, f))
               if not pairs: raise ValueError('No paired hours')
+              import csv
+              rows={t.isoformat():(y,f) for t,y,f in pairs}
+              prior=Path(os.environ['RUNNER_TEMP'],'operator-old.csv')
+              old={}
+              if prior.exists():
+                  for r in csv.DictReader(prior.read_text().splitlines()):
+                      old[r['start_utc']]=(float(r['operator_mw']),float(r['forecast_mw']))
+              common=sorted(set(rows)&set(old))
+              delta=sum(rows[t]!=old[t] for t in common)
+              if common:
+                  diff=sum(abs(rows[t][0]-rows[t][1])-abs(old[t][0]-old[t][1]) for t in common)/len(common)
+                  detail=f'{len(common)} shared, {delta} revised, {len(rows)-len(common)} added, {len(old)-len(common)} absent, mean absolute gap change {diff:+,.2f} MW on shared hours'
+              else:
+                  detail='No previous matching copy. Difference withheld.'
+              lines.append(f'| Operator comparison to last saved copy | {detail} |')
+              with Path(os.environ['RUNNER_TEMP'],'operator.csv').open('w') as f:
+                  w=csv.writer(f)
+                  w.writerow(['start_utc','operator_mw','forecast_mw'])
+                  for t,(y,v) in sorted(rows.items()):w.writerow([t,y,v])
+              lines.append('| Operator input | [California pairs used for comparison](operator.csv) |')
               last=max(t for t,_,_ in pairs)
               group=[(y,f) for t,y,f in pairs if last-dt.timedelta(hours=24)<t<=last]
               states={h['feed']:h['state'] for h in data['checks']}
@@ -170,7 +193,7 @@ jobs:
                   writer=csv.writer(f)
                   writer.writerow(['area','period_utc','demand','forecast'])
                   for (area,t),(d,p) in sorted(good.items()):writer.writerow([area,t,d,p])
-              lines.extend([f'| EIA Open Data, retrieval (UTC) | {now:%Y-%m-%d %H:%M} |',
+              lines.extend([f'| EIA Open Data, check start (UTC) | {now:%Y-%m-%d %H:%M} |',
                             '| EIA response SHA-256 | '+hashlib.sha256(raw).hexdigest()+' |'])
               for day in (before,recent):
                   for area in areas:
@@ -210,12 +233,13 @@ jobs:
           try:
               observation()
           except Exception as error:
-              print('::warning::EIA retrieval unavailable ('+type(error).__name__+')')
-              lines.append('| EIA Open Data | Unavailable. No replacement data used. |')
-          lines.extend(['','Checks needing attention — '+(', '.join(failures) or 'none failed. See feed status for warnings.'),'',
+              reason=type(error).__name__+' '+str(getattr(error,'code',''))
+              print('::warning::EIA retrieval unavailable ('+reason+')')
+              lines.append('| EIA Open Data | Unavailable ('+reason+'). No replacement data used. |')
+          lines.extend(['','Checks needing attention — '+(', '.join(failures) or 'calculator checks passed. See source status and warnings above.'),'',
                         'The separate rolling EIA check uses hourly period labels in UTC. A difference between downloads does not establish when a forecast was first issued. The operator comparison uses the latest available values and UTC interval starts. Missing data stay missing. A delayed federal feed is separate from the operator series.'])
           text='\n'.join(lines)+'\n'
-          Path(os.environ['GITHUB_STEP_SUMMARY']).write_text(text.replace('(observations.csv)', '(https://github.com/'+os.environ['GITHUB_REPOSITORY']+'/blob/calculator-results/observations.csv)'))
+          Path(os.environ['GITHUB_STEP_SUMMARY']).write_text(text.replace('(operator.csv)', '(https://github.com/'+os.environ['GITHUB_REPOSITORY']+'/blob/calculator-results/operator.csv)').replace('(observations.csv)', '(https://github.com/'+os.environ['GITHUB_REPOSITORY']+'/blob/calculator-results/observations.csv)'))
           Path(os.environ['RUNNER_TEMP'],'daily.md').write_text(text)
           if failures: raise SystemExit(1)
 
@@ -240,12 +264,17 @@ jobs:
           mkdir -p days
           cp ../daily.md README.md
           date_id="$(date -u +%F)-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          if test -s ../operator.csv; then
+            cp ../operator.csv operator.csv
+            cp ../operator.csv "days/$date_id-operator.csv"
+            git add -- operator.csv
+          fi
           if test -s ../observations.csv; then
             cp ../observations.csv observations.csv
             cp ../observations.csv "days/$date_id.csv"
             git add -- observations.csv
           fi
-          sed "s/(observations.csv)/($date_id.csv)/g" ../daily.md > "days/$date_id.md"
+          sed "s/(observations.csv)/($date_id.csv)/g;s/(operator.csv)/($date_id-operator.csv)/g" ../daily.md > "days/$date_id.md"
           git add -- README.md days/
           git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m "Grid calculator results for $(date -u +%F)"
           git push origin HEAD:refs/heads/calculator-results
