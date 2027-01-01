@@ -1,0 +1,7 @@
+{
+  "csv_sha256": "84ffc485e0f0cbd4746d6a37c0357328abbbbf6aca5a2d9095b80e3753821d3b",
+  "etag": "\"065d0a2e14803c09e7d633fc8d710626\"",
+  "retrieved_utc": "2027-01-01T05:48:40+00:00",
+  "sha256": "9db6f3fdaecf19d4b08502eae907352f57c6593d87e530a1df70b23cf7e6533f",
+  "url": "https://s3.us-west-2.amazonaws.com/pudl.catalyst.coop/nightly/core_eia930__hourly_operations.parquet"
+}
