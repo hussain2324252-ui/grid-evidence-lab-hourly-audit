@@ -1,7 +1,7 @@
 name: Daily grid calculator checks
 on:
   schedule:
-    - cron: '43 4 * * *'
+    - cron: '43 4,16 * * *'
   workflow_dispatch:
   push:
     branches: [main]
@@ -47,7 +47,7 @@ jobs:
 
           def fetch(url, limit):
               req=Request(url,headers={'User-Agent':'GridEvidenceLab-check/1.0 (automated calculator verification)'})
-              with urlopen(req, timeout=22) as r:
+              with urlopen(req, timeout=55 if limit>5000000 else 22) as r:
                   raw=r.read(limit+1)
                   if r.status != 200 or not raw or len(raw)>limit: raise ValueError('Unexpected response')
                   return raw
@@ -157,12 +157,69 @@ jobs:
               if margins != [8,-26]: raise ValueError('Example mismatch')
               return 'Page reachable, example values present, recomputed margins +8 and -26 MW'
 
-          def observation():
-              from urllib.parse import urlencode
+          def balance(raw,areas,before,recent):
+              import csv,io,re
+              def mw(s):
+                  s=s.strip()
+                  if not s:return None
+                  if not re.fullmatch(r'[+-]?(?:[0-9]+|[0-9]{1,3}(?:,[0-9]{3})+)(?:[.][0-9]+)?',s):raise ValueError('Invalid MW')
+                  v=float(s.replace(',',''))
+                  if not math.isfinite(v) or abs(v)>1000000:raise ValueError('Outside range')
+                  return v if v>0 else None
+              f=csv.reader(io.TextIOWrapper(io.BytesIO(raw),encoding='utf-8-sig',newline=''),strict=True)
+              names=next(f)
+              ba,t,d,p=[names.index(k) for k in ('Balancing Authority','UTC Time at End of Hour','Demand (MW)','Demand Forecast (MW)')]
+              dates=(before.strftime('%m/%d/%Y')+' ',recent.strftime('%m/%d/%Y')+' ')
+              out={}
+              for row in f:
+                  if not row or row[ba] not in areas or not row[t].startswith(dates):continue
+                  end=dt.datetime.strptime(row[t],'%m/%d/%Y %I:%M:%S %p')
+                  if end.minute or end.second:raise ValueError('Non-hourly row')
+                  key=(row[ba],end.strftime('%Y-%m-%dT%H'))
+                  if key in out:raise ValueError('Duplicate row')
+                  out[key]=(mw(row[d]),mw(row[p]))
+              return {k:v for k,v in out.items() if all(v)}
+
+          def source_problem(exc):
+              code=getattr(exc,'code',None)
+              kind=type(exc).__name__
+              if code:
+                  kind='HTTP '+str(code)
+                  try:
+                      label=json.loads(exc.read(4096)).get('error',{}).get('code','')
+                      if label in {'API_KEY_INVALID','API_KEY_MISSING','API_KEY_UNAUTHORIZED','API_KEY_DISABLED','OVER_RATE_LIMIT','API_KEY_UNVERIFIED'}:
+                          kind+=' '+label
+                  except Exception:pass
+              return kind
+
+          def get_grid_data(areas,before,recent):
               import csv
-              areas=('CISO','PJM','AECI')
-              before=now.date()-dt.timedelta(days=2)
-              recent=now.date()-dt.timedelta(days=1)
+              rows={}
+              periods=sorted(set(str(x.year)+('_Jan_Jun' if x.month<=6 else '_Jul_Dec')
+                                 for x in (before-dt.timedelta(days=1),before,recent)))
+              for period in periods:
+                  name='EIA930_BALANCE_'+period+'.csv'
+                  url='https://www.eia.gov/electricity/gridmonitor/sixMonthFiles/'+name
+                  try:
+                      raw=fetch(url,160000000)
+                      values=balance(raw,areas,before,recent)
+                      if set(rows)&set(values):raise ValueError('Period overlap')
+                      rows.update(values)
+                      lines.append(f'| [EIA balance file]({url}) | {period} · {len(values)} pairs · SHA-256 {hashlib.sha256(raw).hexdigest()} |')
+                  except Exception as exc:
+                      lines.append(f'| [EIA balance file]({url}) | {period} · {source_problem(exc)} |')
+              if rows:return rows,'EIA-930 Balance CSV'
+              try:
+                  values,sha=api_test(areas,before,recent)
+                  lines.append('| EIA Open Data test response | SHA-256 '+sha+' |')
+                  return values,'EIA Open Data sample'
+              except Exception as exc:
+                  lines.append('| EIA Open Data test | '+source_problem(exc)+' |')
+              return {},'No current EIA pairs'
+
+
+          def api_test(areas,before,recent):
+              from urllib.parse import urlencode
               query={'api_key':'DEMO_KEY','frequency':'hourly','data[0]':'value','start':str(before)+'T00','end':str(recent)+'T23','length':500}
               for i,area in enumerate(areas):query[f'facets[respondent][{i}]']=area
               for i,key in enumerate(('D','DF')):query[f'facets[type][{i}]']=key
@@ -183,6 +240,19 @@ jobs:
                   h[field]=val if math.isfinite(val) and val>0 else None
               good={k:(r['D'],r['DF']) for k,r in cells.items() if r.get('D') and r.get('DF')}
               if not good:raise ValueError('No valid pairs')
+              return good,hashlib.sha256(raw).hexdigest()
+
+          def observation():
+              from urllib.parse import urlencode
+              import csv
+              areas=('CISO','PJM','AECI')
+              before=now.date()-dt.timedelta(days=2)
+              recent=now.date()-dt.timedelta(days=1)
+              good,source=get_grid_data(areas,before,recent)
+              if not good:
+                  lines.append('| Fresh federal data | Unavailable. No replacement data used. Previous inputs remain dated. |')
+                  print('::warning::EIA data unavailable for selected days')
+                  return
               old={}
               prior=Path(os.environ['RUNNER_TEMP'],'prior.csv')
               if prior.exists():
@@ -193,8 +263,8 @@ jobs:
                   writer=csv.writer(f)
                   writer.writerow(['area','period_utc','demand','forecast'])
                   for (area,t),(d,p) in sorted(good.items()):writer.writerow([area,t,d,p])
-              lines.extend([f'| EIA Open Data, check start (UTC) | {now:%Y-%m-%d %H:%M} |',
-                            '| EIA response SHA-256 | '+hashlib.sha256(raw).hexdigest()+' |'])
+              lines.append(f'| EIA source | {source} · {len(good)} of 144 pairs, UTC hour endings |')
+              if len(good)<144:print('::warning::Partial EIA coverage, see the hourly counts')
               for day in (before,recent):
                   for area in areas:
                       keys=[k for k in good if k[0]==area and k[1].startswith(str(day))]
@@ -211,7 +281,7 @@ jobs:
           now=dt.datetime.now(dt.timezone.utc)
           failures=[]
           url='https://github.com/'+os.environ['GITHUB_REPOSITORY']+'/actions/runs/'+os.environ['GITHUB_RUN_ID']
-          lines=['# Daily grid checks','',f'{now:%Y-%m-%d %H:%M} UTC · [Run log]({url}) · [Tracker](https://www.sustainaius.com/forecast-log/) · [Replay](https://www.sustainaius.com/forecast-replay/)','',
+          lines=['# Grid calculator checks','',f'{now:%Y-%m-%d %H:%M} UTC · [Run log]({url}) · [Tracker](https://www.sustainaius.com/forecast-log/) · [Replay](https://www.sustainaius.com/forecast-replay/)','',
                  'Automated checks of archived examples and public data. These runs do not establish outside use, publication at issue or forecasting skill.','',
                  '| Check | Result |','| --- | --- |']
           for label,cmd in [
@@ -237,7 +307,7 @@ jobs:
               print('::warning::EIA retrieval unavailable ('+reason+')')
               lines.append('| EIA Open Data | Unavailable ('+reason+'). No replacement data used. |')
           lines.extend(['','Checks needing attention — '+(', '.join(failures) or 'calculator checks passed. See source status and warnings above.'),'',
-                        'The separate rolling EIA check uses hourly period labels in UTC. A difference between downloads does not establish when a forecast was first issued. The operator comparison uses the latest available values and UTC interval starts. Missing data stay missing. A delayed federal feed is separate from the operator series.'])
+                        'EIA observations use UTC hour endings. Every dated output is a separate retrieval. No score for a partial day. A difference between downloads does not establish when a forecast was first issued. The operator comparison uses the latest available values and UTC interval starts. Missing data stay missing. A delayed federal feed is separate from the operator series.'])
           text='\n'.join(lines)+'\n'
           Path(os.environ['GITHUB_STEP_SUMMARY']).write_text(text.replace('(operator.csv)', '(https://github.com/'+os.environ['GITHUB_REPOSITORY']+'/blob/calculator-results/operator.csv)').replace('(observations.csv)', '(https://github.com/'+os.environ['GITHUB_REPOSITORY']+'/blob/calculator-results/observations.csv)'))
           Path(os.environ['RUNNER_TEMP'],'daily.md').write_text(text)
