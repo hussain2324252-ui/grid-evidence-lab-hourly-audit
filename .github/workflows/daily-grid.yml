@@ -15,7 +15,7 @@ jobs:
   verify:
     if: github.ref == 'refs/heads/main' && !github.event.repository.private && github.repository == 'hussain2324252-ui/grid-evidence-lab-hourly-audit'
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 9
     permissions:
       contents: write
     steps:
@@ -28,6 +28,11 @@ jobs:
           set -euo pipefail
           if git ls-remote --exit-code origin refs/heads/calculator-results >/dev/null; then
             git fetch --depth=1 origin refs/heads/calculator-results
+            for ext in csv json; do
+              if git cat-file -e "FETCH_HEAD:secondary.$ext" 2>/dev/null; then
+                git show "FETCH_HEAD:secondary.$ext" > "$RUNNER_TEMP/last-secondary.$ext"
+              fi
+            done
             if git cat-file -e FETCH_HEAD:operator.csv 2>/dev/null; then
               git show FETCH_HEAD:operator.csv > "$RUNNER_TEMP/operator-old.csv"
             fi
@@ -209,48 +214,99 @@ jobs:
                   except Exception as exc:
                       lines.append(f'| [EIA balance file]({url}) | {period} · {source_problem(exc)} |')
               if rows:return rows,'EIA-930 Balance CSV'
-              try:
-                  values,sha=api_test(areas,before,recent)
-                  lines.append('| EIA Open Data test response | SHA-256 '+sha+' |')
-                  return values,'EIA Open Data sample'
-              except Exception as exc:
-                  lines.append('| EIA Open Data test | '+source_problem(exc)+' |')
               return {},'No current EIA pairs'
 
 
-          def api_test(areas,before,recent):
-              from urllib.parse import urlencode
-              query={'api_key':'DEMO_KEY','frequency':'hourly','data[0]':'value','start':str(before)+'T00','end':str(recent)+'T23','length':500}
-              for i,area in enumerate(areas):query[f'facets[respondent][{i}]']=area
-              for i,key in enumerate(('D','DF')):query[f'facets[type][{i}]']=key
-              raw=fetch('https://api.eia.gov/v2/electricity/rto/region-data/data/?'+urlencode(query),1000000)
-              result=json.loads(raw)['response']
-              if int(result['total'])!=len(result['data']) or not result['data']:raise ValueError('Partial response')
-              cells={}
-              for row in result['data']:
-                  t=dt.datetime.strptime(row['period'],'%Y-%m-%dT%H')
-                  code=row['respondent']
-                  field=row['type']
-                  if code not in areas or t.date() not in (before,recent) or field not in ('D','DF'):raise ValueError('Unexpected series')
-                  if row['value-units'] not in ('megawatthours','megawatt hours','megawatts','MWh','MW'):raise ValueError('Units')
-                  key=(code,t.strftime('%Y-%m-%dT%H'))
-                  h=cells.setdefault(key,{})
-                  if field in h:raise ValueError('Duplicate row')
-                  val=float(row['value']) if row['value'] is not None else 0
-                  h[field]=val if math.isfinite(val) and val>0 else None
-              good={k:(r['D'],r['DF']) for k,r in cells.items() if r.get('D') and r.get('DF')}
-              if not good:raise ValueError('No valid pairs')
-              return good,hashlib.sha256(raw).hexdigest()
+          def extract_delayed(raw,areas):
+              import pyarrow as pa,pyarrow.parquet as pq,pyarrow.compute as pc
+              cols=['balancing_authority_code_eia','datetime_utc','demand_reported_mwh','demand_forecast_mwh']
+              f=pq.ParquetFile(pa.BufferReader(raw))
+              if not set(cols)<=set(f.schema.names):raise ValueError('Missing columns')
+              keep={}
+              for group in range(f.num_row_groups):
+                  b=f.read_row_group(group,columns=cols)
+                  b=b.filter(pc.is_in(b[cols[0]],value_set=pa.array(areas)))
+                  for code,t,y,p in zip(*(b[col].to_pylist() for col in cols)):
+                      if not t or y is None or p is None:continue
+                      if t.tzinfo:t=t.astimezone(dt.timezone.utc)
+                      if t.minute or t.second or t.microsecond:raise ValueError('Invalid hour ending')
+                      if t.date()>now.date():continue
+                      pair=(float(y),float(p))
+                      if not all(math.isfinite(v) and 0<v<=1000000 for v in pair):continue
+                      h=t.strftime('%Y-%m-%dT%H')
+                      key=(code,h)
+                      if key in keep:raise ValueError('Duplicate archive hour')
+                      keep[key]=pair
+              if not keep:raise ValueError('Empty archive')
+              last=max(t for a,t in keep)
+              end=dt.date.fromisoformat(last[:10])
+              start=(end-dt.timedelta(days=2)).isoformat()
+              return {k:v for k,v in keep.items() if k[1][:10]>=start}
+
+          def fallback(areas):
+              import csv,sys
+              from urllib.error import HTTPError
+              url='https://s3.us-west-2.amazonaws.com/pudl.catalyst.coop/nightly/core_eia930__hourly_operations.parquet'
+              base=Path(os.environ['RUNNER_TEMP'])
+              path=base/'secondary.csv'
+              meta=base/'secondary.json'
+              cached=base/'last-secondary.json'
+              prior=base/'last-secondary.csv'
+              headers={}
+              if cached.exists() and prior.exists():
+                  info=json.loads(cached.read_text())
+                  if info.get('url')==url and hashlib.sha256(prior.read_bytes()).hexdigest()==info.get('csv_sha256') and info.get('etag'):
+                      headers['If-None-Match']=info['etag']
+              try:
+                  with urlopen(Request(url,headers=headers),timeout=70) as r:
+                      if r.status!=200 or r.url!=url:raise ValueError('Unexpected archive location')
+                      raw=r.read(250000001)
+                      if not raw or len(raw)>250000000 or int(r.headers.get('Content-Length',len(raw)))!=len(raw):raise ValueError('Archive size')
+                      info={'etag':r.headers.get('ETag'),'url':url,'sha256':hashlib.sha256(raw).hexdigest(),
+                            'retrieved_utc':dt.datetime.now(dt.timezone.utc).isoformat(timespec='seconds')}
+                  try:import pyarrow
+                  except ModuleNotFoundError:
+                      subprocess.run([sys.executable,'-m','pip','install','-q','--only-binary=:all:','--disable-pip-version-check','--retries','1','--timeout','20','pyarrow==24.0.0'],timeout=70,check=True)
+                  data=extract_delayed(raw,areas)
+                  with path.open('w') as f:
+                      w=csv.writer(f)
+                      w.writerow(['area','end_utc','demand_mwh','forecast_mwh'])
+                      for (a,h),values in sorted(data.items()):w.writerow([a,h,*values])
+                  info['csv_sha256']=hashlib.sha256(path.read_bytes()).hexdigest()
+                  meta.write_text(json.dumps(info,sort_keys=True,indent=2)+'\n')
+                  status='Saved separate archive sample'
+              except HTTPError as e:
+                  if e.code!=304 or not headers:raise
+                  data={(x['area'],x['end_utc']):(float(x['demand_mwh']),float(x['forecast_mwh'])) for x in csv.DictReader(prior.read_text().splitlines())}
+                  path.write_bytes(prior.read_bytes())
+                  meta.write_bytes(cached.read_bytes())
+                  status='Archive unchanged since the last saved copy'
+              if not data:raise ValueError('No paired archive hours')
+              latest=max(t for a,t in data)
+              lines.append('| Delayed EIA-930 archive | [Catalyst Cooperative PUDL](https://docs.catalyst.coop/pudl/en/stable/data_sources/eia930.html) · [Archived hours](secondary.csv) · [Receipt](secondary.json) |')
+              lines.append('| Most recent paired UTC end in this archive | '+latest+':00 · kept separate from direct data |')
+              for area in areas:
+                  days=sorted({h[:10] for a,h in data if a==area},reverse=True)
+                  for day in days:
+                      q=[abs(y-p) for (a,h),(y,p) in data.items() if a==area and h.startswith(day)]
+                      if len(q)==24:
+                          lines.append(f'| Archived {area} · {day} | 24/24 · mean absolute gap {sum(q)/24:,.2f} MW · historical only |')
+                          break
+                  else:lines.append(f'| Archived {area} | No complete day in this extract |')
+              return status
+
 
           def observation():
               from urllib.parse import urlencode
               import csv
-              areas=('CISO','PJM','AECI')
+              areas=('CISO','PJM','AECI','DUK','CPLE','CPLW')
               before=now.date()-dt.timedelta(days=2)
               recent=now.date()-dt.timedelta(days=1)
               good,source=get_grid_data(areas,before,recent)
+              if len(good)<len(areas)*48:
+                  item('Archive availability',lambda:fallback(areas))
               if not good:
-                  lines.append('| Fresh federal data | Unavailable. No replacement data used. Previous inputs remain dated. |')
+                  lines.append('| Fresh federal data | Unavailable for these two days. The archive is shown under its original dates. |')
                   print('::warning::EIA data unavailable for selected days')
                   return
               old={}
@@ -263,8 +319,8 @@ jobs:
                   writer=csv.writer(f)
                   writer.writerow(['area','period_utc','demand','forecast'])
                   for (area,t),(d,p) in sorted(good.items()):writer.writerow([area,t,d,p])
-              lines.append(f'| EIA source | {source} · {len(good)} of 144 pairs, UTC hour endings |')
-              if len(good)<144:print('::warning::Partial EIA coverage, see the hourly counts')
+              lines.append(f'| EIA source | {source} · {len(good)} of {48*len(areas)} pairs, UTC hour endings |')
+              if len(good)<48*len(areas):print('::warning::Partial EIA coverage, see the hourly counts')
               for day in (before,recent):
                   for area in areas:
                       keys=[k for k in good if k[0]==area and k[1].startswith(str(day))]
@@ -304,12 +360,14 @@ jobs:
               observation()
           except Exception as error:
               reason=type(error).__name__+' '+str(getattr(error,'code',''))
+              failures.append('EIA collection')
               print('::warning::EIA retrieval unavailable ('+reason+')')
               lines.append('| EIA Open Data | Unavailable ('+reason+'). No replacement data used. |')
           lines.extend(['','Checks needing attention — '+(', '.join(failures) or 'calculator checks passed. See source status and warnings above.'),'',
-                        'EIA observations use UTC hour endings. Every dated output is a separate retrieval. No score for a partial day. A difference between downloads does not establish when a forecast was first issued. The operator comparison uses the latest available values and UTC interval starts. Missing data stay missing. A delayed federal feed is separate from the operator series.'])
+                        'EIA observations use UTC hour endings. Every dated output is a separate retrieval. No score for a partial day. A difference between downloads does not establish when a forecast was first issued. The separate archive uses reported demand and forecast in MWh over one hour, numerically equal to mean MW. The operator comparison uses the latest available values and UTC interval starts. Missing data stay missing. A delayed federal feed is separate from the operator series.'])
           text='\n'.join(lines)+'\n'
-          Path(os.environ['GITHUB_STEP_SUMMARY']).write_text(text.replace('(operator.csv)', '(https://github.com/'+os.environ['GITHUB_REPOSITORY']+'/blob/calculator-results/operator.csv)').replace('(observations.csv)', '(https://github.com/'+os.environ['GITHUB_REPOSITORY']+'/blob/calculator-results/observations.csv)'))
+          summary=text.replace('(secondary.', '(https://github.com/'+os.environ['GITHUB_REPOSITORY']+'/blob/calculator-results/secondary.')
+          Path(os.environ['GITHUB_STEP_SUMMARY']).write_text(summary.replace('(operator.csv)', '(https://github.com/'+os.environ['GITHUB_REPOSITORY']+'/blob/calculator-results/operator.csv)').replace('(observations.csv)', '(https://github.com/'+os.environ['GITHUB_REPOSITORY']+'/blob/calculator-results/observations.csv)'))
           Path(os.environ['RUNNER_TEMP'],'daily.md').write_text(text)
           if failures: raise SystemExit(1)
 
@@ -334,6 +392,13 @@ jobs:
           mkdir -p days
           cp ../daily.md README.md
           date_id="$(date -u +%F)-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          if test -s ../secondary.csv && test -s ../secondary.json; then
+            for ext in csv json; do
+              cp "../secondary.$ext" "secondary.$ext"
+              cp "../secondary.$ext" "days/$date_id-secondary.$ext"
+              git add -- "secondary.$ext"
+            done
+          fi
           if test -s ../operator.csv; then
             cp ../operator.csv operator.csv
             cp ../operator.csv "days/$date_id-operator.csv"
@@ -344,7 +409,7 @@ jobs:
             cp ../observations.csv "days/$date_id.csv"
             git add -- observations.csv
           fi
-          sed "s/(observations.csv)/($date_id.csv)/g;s/(operator.csv)/($date_id-operator.csv)/g" ../daily.md > "days/$date_id.md"
+          sed "s/(observations.csv)/($date_id.csv)/g;s/(operator.csv)/($date_id-operator.csv)/g;s/(secondary[.])/($date_id-secondary./g" ../daily.md > "days/$date_id.md"
           git add -- README.md days/
           git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m "Grid calculator results for $(date -u +%F)"
           git push origin HEAD:refs/heads/calculator-results
