@@ -1,6 +1,6 @@
 # Grid calculator checks
 
-2027-01-01 05:48 UTC · [Run log](https://github.com/hussain2324252-ui/grid-evidence-lab-hourly-audit/actions/runs/53096579692) · [Tracker](https://www.sustainaius.com/forecast-log/) · [Replay](https://www.sustainaius.com/forecast-replay/)
+2027-01-01 05:50 UTC · [Run log](https://github.com/hussain2324252-ui/grid-evidence-lab-hourly-audit/actions/runs/53096753889) · [Tracker](https://www.sustainaius.com/forecast-log/) · [Replay](https://www.sustainaius.com/forecast-replay/)
 
 Automated checks of archived examples and public data. These runs do not establish outside use, publication at issue or forecasting skill.
 
@@ -37,7 +37,7 @@ Automated checks of archived examples and public data. These runs do not establi
 | Archived DUK · 2026-12-05 | 24/24 · mean absolute gap 88.04 MW · historical only |
 | Archived CPLE · 2026-12-05 | 24/24 · mean absolute gap 92.38 MW · historical only |
 | Archived CPLW · 2026-12-05 | 24/24 · mean absolute gap 7.54 MW · historical only |
-| Archive availability | Saved separate archive sample |
+| Archive availability | Archive unchanged since the last saved copy |
 | Fresh federal data | Unavailable for these two days. Any archive results carry their original dates. |
 
 Checks needing attention — calculator checks passed. See source status and warnings above.
