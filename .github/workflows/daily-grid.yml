@@ -1,0 +1,172 @@
+name: Daily grid calculator checks
+on:
+  schedule:
+    - cron: '43 4 * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/daily-grid.yml']
+permissions:
+  contents: read
+concurrency:
+  group: daily-grid
+  cancel-in-progress: false
+jobs:
+  verify:
+    if: github.ref == 'refs/heads/main' && !github.event.repository.private && github.repository == 'hussain2324252-ui/grid-evidence-lab-hourly-audit'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Recompute examples and check public coverage
+        shell: bash
+        run: |
+          python3 -B - <<'PY'
+          """Verify the frozen calculators and summarize public tracker coverage. No accounts or user inputs."""
+          import datetime as dt
+          import hashlib, json, math, os, subprocess, tempfile
+          from pathlib import Path
+          from urllib.request import Request, urlopen
+
+          def fetch(url, limit):
+              req=Request(url,headers={'User-Agent':'GridEvidenceLab-check/1.0 (automated calculator verification)'})
+              with urlopen(req, timeout=22) as r:
+                  raw=r.read(limit+1)
+                  if r.status != 200 or not raw or len(raw)>limit: raise ValueError('Unexpected response')
+                  return raw
+
+          def item(label, fn):
+              try:
+                  detail=fn()
+                  print(label,detail)
+                  lines.append(f'| {label} | {detail} |')
+              except Exception as e:
+                  print('::warning::'+label+' unavailable or failed ('+type(e).__name__+')')
+                  lines.append(f'| {label} | Unavailable or failed |')
+                  failures.append(label)
+
+          def suite(cmd):
+              p=subprocess.run(cmd.split(),stdout=subprocess.PIPE,stderr=subprocess.STDOUT,timeout=45,text=True)
+              print(p.stdout[-820:])
+              if p.returncode: raise ValueError('Calculation failed')
+              return 'Passed with one optional archive case omitted' if 'skipped=1' in p.stdout else 'Passed'
+
+          def peaks():
+              text=Path('api/Peak_Check.html').read_text()
+              cases=json.JSONDecoder().raw_decode(text.split('const cases=',1)[1])[0]
+              for name,pair in [('CISO',[6412,-445]),('PJM',[-288,-288]),('AECI',[118,64])]:
+                  rows=cases[name+' / 2026-12-29']
+                  if len(rows)!=24: raise ValueError('Missing hours')
+                  gaps=[]
+                  for i in [0,1]:
+                      a,b=max(rows,key=lambda t:t[i])
+                      gaps.append(a-b)
+                  if gaps!=pair: raise ValueError('Unexpected peak')
+              return 'Passed for both peaks in three areas'
+
+          def archive():
+              raw=fetch('https://lab.sustainaius.com/verify/grid-verify-1.0.zip',5000000)
+              if hashlib.sha256(raw).hexdigest()!='8ab249eb3549c35c22d3259c7a9ce02e2dcfdb81582b6e19239b2590411c4ce3':
+                  raise ValueError('Unrecognized file')
+              with tempfile.TemporaryDirectory() as root:
+                  f=Path(root)/'grid-verify.zip'
+                  f.write_bytes(raw)
+                  return suite('python3 -B changes/test_changes.py '+str(f))
+
+          def tracker():
+              raw=fetch('https://www.sustainaius.com/forecast-log/data.json',12000000)
+              data=json.loads(raw)
+              stamp=dt.datetime.fromisoformat(data['updated_utc'].replace('Z','+00:00'))
+              age=(now-stamp).total_seconds()
+              seen=set()
+              pairs=[]
+              for day in data['days']:
+                  for h in day['hours']:
+                      start=dt.datetime.fromisoformat(h['start_utc'].replace('Z','+00:00'))
+                      if start in seen: raise ValueError('Duplicate hour')
+                      seen.add(start)
+                      f=h.get('caiso_mw')
+                      y=h.get('operator_mw')
+                      if y is None or f is None: continue
+                      if not all(math.isfinite(x) and x>0 for x in (f,y)): raise ValueError('Invalid input')
+                      pairs.append((start, y, f))
+              if not pairs: raise ValueError('No paired hours')
+              last=max(t for t,_,_ in pairs)
+              group=[(y,f) for t,y,f in pairs if last-dt.timedelta(hours=24)<t<=last]
+              states={h['feed']:h['state'] for h in data['checks']}
+              ready=[k for k in ('forecast','actual','log','eia') if states.get(k)!='ready']
+              if age>48*3600 or age< -600:
+                  failures.append('Check tracker timestamp')
+                  print('::warning::Tracker timestamp outside expected range')
+              health='Ready' if not ready else 'Review '+', '.join(ready)
+              if ready: print('::warning::'+health)
+              lines.extend([f'| Tracker copy (UTC) | {stamp:%Y-%m-%d %H:%M} |',
+                            f'| Feed status | {health} |',
+                            f'| California operator and forecast | {len(pairs)} of {len(seen)} listed hours paired |',
+                            f'| Latest operator pair, start (UTC) | {last:%Y-%m-%d %H:%M} |',
+                            f'| Previous 24 hours including that start | {len(group)} pairs, '+(f'mean absolute gap {sum(abs(y-f) for y,f in group)/24:,.2f} MW' if len(group)==24 else 'mean withheld')+' |',
+                            '| Snapshot SHA-256 | '+hashlib.sha256(raw).hexdigest()+' |'])
+              return 'Parsed, timestamp outside 48 h window' if age>172800 or age< -600 else 'Parsed'
+
+          def replay():
+              raw=fetch('https://www.sustainaius.com/forecast-replay/',2400000)
+              if b'forecast replay' not in raw.lower(): raise ValueError('Page changed')
+              return 'Page reachable, content check only'
+
+          now=dt.datetime.now(dt.timezone.utc)
+          failures=[]
+          url='https://github.com/'+os.environ['GITHUB_REPOSITORY']+'/actions/runs/'+os.environ['GITHUB_RUN_ID']
+          lines=['# Daily grid checks','',f'{now:%Y-%m-%d %H:%M} UTC · [Run log]({url}) · [Tracker](https://www.sustainaius.com/forecast-log/) · [Replay](https://www.sustainaius.com/forecast-replay/)','',
+                 'Automated checks of archived examples and public data. These runs do not establish outside use, publication at issue or forecasting skill.','',
+                 '| Check | Result |','| --- | --- |']
+          for label,cmd in [
+              ('Peak Check reference hours','python3 -B api/check_reference_hours.py'),
+              ('Clock and prior-hour examples','python3 -B api/v1/check.py'),
+              ('Hourly auditor and JavaScript','python3 -B study-v1.0/verify.py --engine'),
+              ('Sensitivity','python3 -B sensitivity/compare.py'),
+              ('SQLite cross-check','python3 -B sensitivity/verify_sql.py'),
+              ('Snapshot comparisons','python3 -B changes/test_changes.py'),
+              ('Margin calculation','python3 -B margin-v1/check.py'),
+              ('Margin export','python3 -B margin-v1/export.py --verify'),
+              ('Margin JavaScript','node margin-v1/test.mjs'),
+              ('Reporting coverage','python3 -B reporting-v1/reproduce.py')]:
+              item(label,lambda: suite(cmd))
+          item('Peak Check',peaks)
+          item('Original comparison archive including optional case',archive)
+          item('Forecast Replay',replay)
+          item('Public tracker',tracker)
+          lines.extend(['','Checks needing attention — '+(', '.join(failures) or 'none failed. See feed status for warnings.'),'',
+                        'The operator comparison uses the latest available values and UTC interval starts. Missing data stay missing. A delayed federal feed is separate from the operator series.'])
+          text='\n'.join(lines)+'\n'
+          Path(os.environ['GITHUB_STEP_SUMMARY']).write_text(text)
+          Path(os.environ['RUNNER_TEMP'],'daily.md').write_text(text)
+          if failures: raise SystemExit(1)
+
+          PY
+      - name: Keep dated summaries on a separate results branch
+        if: always() && !cancelled()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -s "$RUNNER_TEMP/daily.md"
+          cd "$RUNNER_TEMP"
+          git init -q -b calculator-results reports
+          cd reports
+          git remote add origin "https://github.com/$GITHUB_REPOSITORY.git"
+          gh auth setup-git
+          if git ls-remote --exit-code origin refs/heads/calculator-results >/dev/null; then
+            git fetch --depth=1 origin refs/heads/calculator-results
+            git checkout -q -B calculator-results FETCH_HEAD
+          fi
+          mkdir -p days
+          cp ../daily.md README.md
+          cp ../daily.md "days/$(date -u +%F)-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT.md"
+          git add -- README.md days/
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m "Grid calculator results for $(date -u +%F)"
+          git push origin HEAD:refs/heads/calculator-results
