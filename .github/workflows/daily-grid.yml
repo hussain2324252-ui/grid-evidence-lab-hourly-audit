@@ -22,6 +22,16 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
+      - name: Read the last published observation set
+        shell: bash
+        run: |
+          set -euo pipefail
+          if git ls-remote --exit-code origin refs/heads/calculator-results >/dev/null; then
+            git fetch --depth=1 origin refs/heads/calculator-results
+            if git cat-file -e FETCH_HEAD:observations.csv 2>/dev/null; then
+              git show FETCH_HEAD:observations.csv > "$RUNNER_TEMP/prior.csv"
+            fi
+          fi
       - name: Recompute examples and check public coverage
         shell: bash
         run: |
@@ -115,7 +125,65 @@ jobs:
           def replay():
               raw=fetch('https://www.sustainaius.com/forecast-replay/',2400000)
               if b'forecast replay' not in raw.lower(): raise ValueError('Page changed')
-              return 'Page reachable, content check only'
+              # Verify a published example from the static page and recompute, without executing remote code.
+              import re
+              tokens=set(re.findall(r'(?<!\d)\d{4}(?!\d)',raw.decode().replace(',',' ') ))
+              if not {'3197','3026','2992','3376'}.issubset(tokens):
+                  return 'Page reachable, worked example inputs unverified'
+              margins=[abs(3197-3376)-abs(3197-f) for f in (3026,2992)]
+              if margins != [8,-26]: raise ValueError('Example mismatch')
+              return 'Page reachable, example values present, recomputed margins +8 and -26 MW'
+
+          def observation():
+              from urllib.parse import urlencode
+              import csv
+              areas=('CISO','PJM','AECI')
+              before=now.date()-dt.timedelta(days=2)
+              recent=now.date()-dt.timedelta(days=1)
+              query={'api_key':'DEMO_KEY','frequency':'hourly','data[0]':'value','start':str(before)+'T00','end':str(recent)+'T23','length':500}
+              for i,area in enumerate(areas):query[f'facets[respondent][{i}]']=area
+              for i,key in enumerate(('D','DF')):query[f'facets[type][{i}]']=key
+              raw=fetch('https://api.eia.gov/v2/electricity/rto/region-data/data/?'+urlencode(query),1000000)
+              result=json.loads(raw)['response']
+              if int(result['total'])!=len(result['data']) or not result['data']:raise ValueError('Partial response')
+              cells={}
+              for row in result['data']:
+                  t=dt.datetime.strptime(row['period'],'%Y-%m-%dT%H')
+                  code=row['respondent']
+                  field=row['type']
+                  if code not in areas or t.date() not in (before,recent) or field not in ('D','DF'):raise ValueError('Unexpected series')
+                  if row['value-units'] not in ('megawatthours','megawatt hours','megawatts','MWh','MW'):raise ValueError('Units')
+                  key=(code,t.strftime('%Y-%m-%dT%H'))
+                  h=cells.setdefault(key,{})
+                  if field in h:raise ValueError('Duplicate row')
+                  val=float(row['value']) if row['value'] is not None else 0
+                  h[field]=val if math.isfinite(val) and val>0 else None
+              good={k:(r['D'],r['DF']) for k,r in cells.items() if r.get('D') and r.get('DF')}
+              if not good:raise ValueError('No valid pairs')
+              old={}
+              prior=Path(os.environ['RUNNER_TEMP'],'prior.csv')
+              if prior.exists():
+                  for r in csv.DictReader(prior.read_text().splitlines()):
+                      old[(r['area'],r['period_utc'])]=(float(r['demand']),float(r['forecast']))
+              out=Path(os.environ['RUNNER_TEMP'],'observations.csv')
+              with out.open('w') as f:
+                  writer=csv.writer(f)
+                  writer.writerow(['area','period_utc','demand','forecast'])
+                  for (area,t),(d,p) in sorted(good.items()):writer.writerow([area,t,d,p])
+              lines.extend([f'| EIA Open Data, retrieval (UTC) | {now:%Y-%m-%d %H:%M} |',
+                            '| EIA response SHA-256 | '+hashlib.sha256(raw).hexdigest()+' |'])
+              for day in (before,recent):
+                  for area in areas:
+                      keys=[k for k in good if k[0]==area and k[1].startswith(str(day))]
+                      common=[k for k in keys if k in old]
+                      changed=sum(old[k]!=good[k] for k in common)
+                      errors=[abs(good[k][0]-good[k][1]) for k in keys]
+                      mae=f'mean absolute gap {sum(errors)/24:,.2f} MW' if len(keys)==24 else 'mean withheld'
+                      comparison=f'{changed} changed on {len(common)} shared hours' if common else 'no shared hours'
+                      lines.append(f'| {day} · {area} | {len(keys)}/24 · {mae} · {comparison} |')
+              lines.extend(['| Source | [EIA hourly region data](https://www.eia.gov/electricity/gridmonitor/) · [Saved input pairs](observations.csv) |'])
+              return 'Rolling two-day check of positive D and DF pairs against the last saved file'
+
 
           now=dt.datetime.now(dt.timezone.utc)
           failures=[]
@@ -139,10 +207,15 @@ jobs:
           item('Original comparison archive including optional case',archive)
           item('Forecast Replay',replay)
           item('Public tracker',tracker)
+          try:
+              observation()
+          except Exception as error:
+              print('::warning::EIA retrieval unavailable ('+type(error).__name__+')')
+              lines.append('| EIA Open Data | Unavailable. No replacement data used. |')
           lines.extend(['','Checks needing attention — '+(', '.join(failures) or 'none failed. See feed status for warnings.'),'',
-                        'The operator comparison uses the latest available values and UTC interval starts. Missing data stay missing. A delayed federal feed is separate from the operator series.'])
+                        'The separate rolling EIA check uses hourly period labels in UTC. A difference between downloads does not establish when a forecast was first issued. The operator comparison uses the latest available values and UTC interval starts. Missing data stay missing. A delayed federal feed is separate from the operator series.'])
           text='\n'.join(lines)+'\n'
-          Path(os.environ['GITHUB_STEP_SUMMARY']).write_text(text)
+          Path(os.environ['GITHUB_STEP_SUMMARY']).write_text(text.replace('(observations.csv)', '(https://github.com/'+os.environ['GITHUB_REPOSITORY']+'/blob/calculator-results/observations.csv)'))
           Path(os.environ['RUNNER_TEMP'],'daily.md').write_text(text)
           if failures: raise SystemExit(1)
 
@@ -166,7 +239,13 @@ jobs:
           fi
           mkdir -p days
           cp ../daily.md README.md
-          cp ../daily.md "days/$(date -u +%F)-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT.md"
+          date_id="$(date -u +%F)-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          if test -s ../observations.csv; then
+            cp ../observations.csv observations.csv
+            cp ../observations.csv "days/$date_id.csv"
+            git add -- observations.csv
+          fi
+          sed "s/(observations.csv)/($date_id.csv)/g" ../daily.md > "days/$date_id.md"
           git add -- README.md days/
           git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m "Grid calculator results for $(date -u +%F)"
           git push origin HEAD:refs/heads/calculator-results
