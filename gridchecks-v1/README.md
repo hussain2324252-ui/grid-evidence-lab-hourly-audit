@@ -4,6 +4,10 @@ On 1 January 2027 the Lab compared **5,784 matched region-hours**. Two public ed
 
 [Check a single day](https://www.sustainaius.com/grid-simulation/verify/) · [Results](results.json) · [All 65 changes](delta.csv) · [Release history](HISTORY.md) · [Voluntary learning exercise](https://www.sustainaius.com/grid-simulation/study/)
 
+## Model selection experiment • 1 January 2027
+
+[Run the GluonTS metric and next-week comparison](gluonts_eval/) or [run the scikit-learn scorer](framework/). Across 16 area-weeks, eight ranked two forecast methods differently at peak demand and across all hours. The [12 following-week decisions](gluonts_eval/decisions.json) include sensitivity to excluding each area. A [reproducible PUDL example](https://github.com/catalyst-cooperative/pudl-knowledge/pull/1) examines how revisions alone can affect the count of exact forecasts.
+
 ## Rerun offline
 
 Run commands in this directory with LF line endings. Node.js 24 and Python 3.12 were used. No keys, registration, scheduler or paid service are needed.

@@ -1,0 +1,6 @@
+# Python 3.12.16 and Node.js 24.24.0 were used. No Node packages are required.
+scikit-learn==1.8.0
+numpy==2.3.5
+scipy==1.17.0
+joblib==1.5.3
+threadpoolctl==3.6.0
