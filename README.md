@@ -1,6 +1,6 @@
 # Grid calculator checks
 
-2027-01-01 05:45 UTC · [Run log](https://github.com/hussain2324252-ui/grid-evidence-lab-hourly-audit/actions/runs/53096274991) · [Tracker](https://www.sustainaius.com/forecast-log/) · [Replay](https://www.sustainaius.com/forecast-replay/)
+2027-01-01 05:47 UTC · [Run log](https://github.com/hussain2324252-ui/grid-evidence-lab-hourly-audit/actions/runs/53096510935) · [Tracker](https://www.sustainaius.com/forecast-log/) · [Replay](https://www.sustainaius.com/forecast-replay/)
 
 Automated checks of archived examples and public data. These runs do not establish outside use, publication at issue or forecasting skill.
 
@@ -29,9 +29,9 @@ Automated checks of archived examples and public data. These runs do not establi
 | Snapshot SHA-256 | 8f68a0affd25fc8a32e1f4ad9b6d7b185749d5c8ae8708d82ede2888b1425ff7 |
 | Public tracker | Parsed |
 | [EIA balance file](https://www.eia.gov/electricity/gridmonitor/sixMonthFiles/EIA930_BALANCE_2026_Jul_Dec.csv) | 2026_Jul_Dec · HTTP 403 |
-| EIA Open Data test | HTTP 403 |
-| Fresh federal data | Unavailable. No replacement data used. Previous inputs remain dated. |
+| Archive availability | Unavailable or failed |
+| Fresh federal data | Unavailable for these two days. The archive is shown under its original dates. |
 
-Checks needing attention — calculator checks passed. See source status and warnings above.
+Checks needing attention — Archive availability
 
-EIA observations use UTC hour endings. Every dated output is a separate retrieval. No score for a partial day. A difference between downloads does not establish when a forecast was first issued. The operator comparison uses the latest available values and UTC interval starts. Missing data stay missing. A delayed federal feed is separate from the operator series.
+EIA observations use UTC hour endings. Every dated output is a separate retrieval. No score for a partial day. A difference between downloads does not establish when a forecast was first issued. The separate archive uses reported demand and forecast in MWh over one hour, numerically equal to mean MW. The operator comparison uses the latest available values and UTC interval starts. Missing data stay missing. A delayed federal feed is separate from the operator series.
