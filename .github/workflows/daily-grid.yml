@@ -55,10 +55,14 @@ jobs:
           class NoRedirect(HTTPRedirectHandler):
               def redirect_request(self,*args,**kwargs):return None
 
+          def api_status(status):
+              (Path(os.environ['RUNNER_TEMP'])/'region-status.txt').write_text(status)
+
           def obtain():
               # Keep the optional key in this isolated step. The response is restricted to the six areas.
               key=os.environ.pop('EIA_API_KEY','').strip()
               if not key:
+                  api_status('Missing repository secret')
                   print('::notice::EIA_API_KEY is not configured. Checking public balance files.')
                   return
               day=dt.datetime.now(dt.timezone.utc).date()
@@ -69,7 +73,8 @@ jobs:
               for i,typ in enumerate(('D','DF')):args[f'facets[type][{i}]']=typ
               # EIA v2 requires api_key in the query. Never log the URL, raw body or exception text.
               target='https://api.eia.gov/v2/electricity/rto/region-data/data/?'+urlencode({'api_key':key,**args})
-              req=Request(target,headers={'Accept':'application/json','User-Agent':'GridEvidenceLab-check/1.0 (automated calculator verification)'})
+              # Use the standard urllib client, as in the paired-hour study.
+              req=Request(target)
               with build_opener(NoRedirect()).open(req, timeout=30) as resp:
                   data=resp.read(1500001)
                   if resp.status!=200 or resp.url!=target or len(data)>1500000:raise ValueError()
@@ -82,18 +87,26 @@ jobs:
               canonical=json.dumps(rows,sort_keys=True,separators=(',',':')).encode()
               result={'sha256':hashlib.sha256(canonical).hexdigest(),'data':rows}
               (Path(os.environ['RUNNER_TEMP'])/'region-read.json').write_text(json.dumps(result))
+              api_status('HTTP 200')
               print('EIA API returned HTTP 200. Validating demand and forecast pairs.')
 
           try:obtain()
           except HTTPError as exc:
+              # Never print arbitrary headers, URLs or response text, including on failures.
               detail=''
               try:
+                  mime=exc.headers.get('Content-Type','').split(';')[0].strip().lower()
+                  if mime=='text/html':detail=' (HTML response)'
+                  elif mime=='application/json':detail=' (JSON response)'
+                  elif mime=='text/plain':detail=' (plain text response)'
                   label=json.loads(exc.read(4096)).get('error',{}).get('code','')
                   if label in {'API_KEY_INVALID','API_KEY_MISSING','API_KEY_UNAUTHORIZED','API_KEY_DISABLED','OVER_RATE_LIMIT','API_KEY_UNVERIFIED'}:
                       detail=' '+label
               except Exception:pass
+              api_status('HTTP '+str(exc.code)+detail)
               print('::warning::EIA API returned HTTP '+str(exc.code)+detail+'. Public balance files will be checked.')
           except Exception as exc:
+              api_status('Request or validation failed')
               print('::warning::EIA API unavailable ('+type(exc).__name__+'). Public balance files will be checked.')
 
           PY
@@ -108,7 +121,7 @@ jobs:
           from urllib.request import Request, urlopen
 
           def fetch(url, limit):
-              req=Request(url,headers={'User-Agent':'GridEvidenceLab-check/1.0 (automated calculator verification)'})
+              req=Request(url) if url.startswith('https://www.eia.gov/') else Request(url,headers={'User-Agent':'GridEvidenceLab-check/1.0 (automated calculator verification)'})
               with urlopen(req, timeout=55 if limit>5000000 else 22) as r:
                   raw=r.read(limit+1)
                   if r.status != 200 or not raw or len(raw)>limit: raise ValueError('Unexpected response')
@@ -390,12 +403,15 @@ jobs:
               areas=('CISO','PJM','AECI','DUK','CPLE','CPLW')
               before=now.date()-dt.timedelta(days=2)
               recent=now.date()-dt.timedelta(days=1)
+              status=Path(os.environ['RUNNER_TEMP'])/'region-status.txt'
+              lines.append('| EIA API request | '+(status.read_text() if status.exists() else 'No request status')+' |')
               good,source=get_grid_data(areas,before,recent)
               if len(good)<len(areas)*48:
                   item('Archive availability',lambda:fallback(areas))
               if not good:
                   lines.append('| Fresh federal data | Unavailable for these two days. Any archive results carry their original dates. |')
-                  print('::warning::EIA data unavailable for selected days')
+                  failures.append('No current EIA pairs')
+                  print('::error::EIA data unavailable for selected days')
                   return
               old={}
               prior=Path(os.environ['RUNNER_TEMP'],'prior.csv')
