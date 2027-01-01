@@ -46,7 +46,7 @@ jobs:
           EIA_API_KEY: ${{ secrets.EIA_API_KEY }}
         run: |
           python3 -I -B - <<'PY'
-          import datetime as dt, json, os, hashlib
+          import datetime as dt, json, os, hashlib, time
           from pathlib import Path
           from urllib.parse import urlencode
           from urllib.request import HTTPRedirectHandler, Request, build_opener
@@ -75,9 +75,19 @@ jobs:
               target='https://api.eia.gov/v2/electricity/rto/region-data/data/?'+urlencode({'api_key':key,**args})
               # Use the standard urllib client, as in the paired-hour study.
               req=Request(target)
-              with build_opener(NoRedirect()).open(req, timeout=30) as resp:
-                  data=resp.read(1500001)
-                  if resp.status!=200 or resp.url!=target or len(data)>1500000:raise ValueError()
+              for attempt in range(2):
+                  try:
+                      with build_opener(NoRedirect()).open(req, timeout=75) as resp:
+                          data=resp.read(1500001)
+                          if resp.status!=200 or resp.url!=target or len(data)>1500000:raise ValueError()
+                      break
+                  except HTTPError as exc:
+                      if attempt or exc.code not in (502,503,504) or exc.headers.get('Retry-After'):raise
+                      exc.close()
+                  except TimeoutError:
+                      if attempt:raise
+                  print('::notice::Temporary EIA delay. Retrying once in 10 seconds.')
+                  time.sleep(10)
               v=json.loads(data)['response']
               if not v['data'] or len(v['data'])!=int(v['total']) or len(v['data'])>576:raise ValueError()
               keys=('respondent','period','type','value','value-units')
@@ -106,7 +116,7 @@ jobs:
               api_status('HTTP '+str(exc.code)+detail)
               print('::warning::EIA API returned HTTP '+str(exc.code)+detail+'. Public balance files will be checked.')
           except Exception as exc:
-              api_status('Request or validation failed')
+              api_status('Timed out' if isinstance(exc,TimeoutError) else 'Request or validation failed')
               print('::warning::EIA API unavailable ('+type(exc).__name__+'). Public balance files will be checked.')
 
           PY
