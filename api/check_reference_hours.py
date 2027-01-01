@@ -25,6 +25,11 @@ def main(paths):
     cases, _ = json.JSONDecoder().raw_decode(body.split("const cases=", 1)[1])
     index = {(case["area"], case["day"]): case for case in cases}
     require(len(index) == len(cases) == 21, "Unexpected example set")
+    # ISO-NE System & Market Operations Report, December 2026.
+    # Slide 9 covers demand through Nov 23. Nov 29 on slide 8 refers to weather.
+    november = index[("ISNE", "2026-11-16")]
+    require(november["label"] == "ISO New England RQM • Through Nov 23 subject to available settled days",
+            "Check the November demand coverage on slide 9")
     with (root / "reference_hours.csv").open(encoding="utf-8", newline="") as src:
         seen = set()
         for row in csv.DictReader(src):
@@ -44,6 +49,9 @@ def main(paths):
         key = report["grid"], report["local_date"]
         case = index[key]
         require(report["reference_source"] == case["source"], "Check the source URL")
+        require(report.get("scope") == case["label"], "Check the demand coverage label")
+        require([r.get("criterion") for r in report["results"]] ==
+                ["Published hour", "Demand peak", "Forecast peak"], "Check the hour definitions")
         pairs = [(r["local_hour_ending"], r["gap_mw"]) for r in report["results"]]
         require(pairs == expected(case), "Check the hours and signed gaps")
         for r in report["results"]:
