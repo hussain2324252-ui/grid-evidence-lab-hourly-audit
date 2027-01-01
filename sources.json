@@ -1,0 +1,16 @@
+[
+  {
+    "request_url": "https://www.eia.gov/electricity/gridmonitor/sixMonthFiles/EIA930_BALANCE_2026_Jul_Dec.csv",
+    "filename": "EIA930_BALANCE_2026_Jul_Dec.csv",
+    "receipt_completed_utc": "2026-12-23T18:26:35.687824Z",
+    "sha256": "3b2165f961a2292a37df533ce74f442459e6ca6caa12fad17924983fc940be19",
+    "byte_count": 45683760
+  },
+  {
+    "request_url": "https://www.eia.gov/electricity/gridmonitor/sixMonthFiles/EIA930_BALANCE_2026_Jul_Dec.csv",
+    "filename": "EIA930_BALANCE_2026_Jul_Dec.csv",
+    "receipt_completed_utc": "2026-12-30T19:44:37.614184Z",
+    "sha256": "b26d97c019de9f76f3dd3c542de6d44d5143924c62fda87513bc2121127178f9",
+    "byte_count": 47778183
+  }
+]
