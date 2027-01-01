@@ -1,0 +1,59 @@
+name: Gridshift replay on two forecast libraries and a PUDL example
+on:
+  push:
+    branches: [gridshift-replay-20270101]
+permissions: {}
+jobs:
+  replay:
+    if: github.event.before == 'cf8425f696023eac0e8acba2ed4a35bfa87d48f7' && github.repository == 'hussain2324252-ui/grid-evidence-lab-hourly-audit' && !github.event.repository.private
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      OPENBLAS_NUM_THREADS: "1"
+      OMP_NUM_THREADS: "1"
+    steps:
+      - name: Fetch the public example, archived data and frozen checks
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl -fsSL --retry 2 https://codeload.github.com/hussain2324252-ui/grid-evidence-lab-hourly-audit/tar.gz/cf8425f696023eac0e8acba2ed4a35bfa87d48f7 | tar xz --strip-components=1 --wildcards '*/gridchecks-v1/*'
+          curl -fsSL --retry 2 https://codeload.github.com/catalyst-cooperative/pudl-knowledge/tar.gz/8e04225932d4bc43c77cae32b6180549de75f4e2 | tar xz --strip-components=1 --wildcards '*/eia930/*'
+          echo 'cb70049749d530edb62a355d497e2d361d44691a52964b3b91f7eae6cac724a9  eia930/compare.cjs' | sha256sum -c
+          echo '90c00402c20793c5e810146615c454e9d1b5c2824fdb27d64d8bd7a990cabac2  eia930/slice.py' | sha256sum -c
+          echo 'b591d550a799fa21d1620f755e4bfcad0300f3b9c2c2cebdc0288a1b5799f9f5  gridchecks-v1/grid-checks.cjs' | sha256sum -c
+          node --version
+          python3 --version
+          (cd gridchecks-v1 && node run.cjs && python3 restore.py)
+        working-directory: .
+      - name: Compare weekly decisions with scikit-learn and GluonTS
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd gridchecks-v1
+          python3 -m venv ../sk
+          ../sk/bin/python -m pip install -q -r framework/requirements.txt
+          ../sk/bin/python framework/score.py > sk.json
+          diff -u framework/results.json sk.json
+          python3 -m venv ../ts
+          ../ts/bin/python -m pip install -q -r gluonts_eval/requirements.txt pyarrow==27.0.0
+          ../ts/bin/python gluonts_eval/replay.py > ts.json
+          diff -u gluonts_eval/results.json ts.json
+          python3 gluonts_eval/decisions.py > decisions.json
+          diff -u gluonts_eval/decisions.json decisions.json
+          head -15 decisions.json
+          echo '32 valid calls per library on the same 2,688 hours, four duplicate controls per library and 12 following-week comparisons reproduced.' >> "$GITHUB_STEP_SUMMARY"
+      - name: Run the PUDL Knowledge pull request example on two published editions
+        shell: bash
+        run: |
+          set -euo pipefail
+          base=https://s3.us-west-2.amazonaws.com/pudl.catalyst.coop
+          curl -fsSL --retry 2 "$base/v2025.11.0/core_eia930__hourly_operations.parquet" -o old.parquet
+          curl -fsSL --retry 2 "$base/v2026.12.0/core_eia930__hourly_operations.parquet" -o new.parquet
+          echo '77e9908b426a0bcda309b55f2052f5e4f3fe2243bb1369b1e3357fbdcc3e3f3e  old.parquet' | sha256sum -c
+          echo '9db6f3fdaecf19d4b08502eae907352f57c6593d87e530a1df70b23cf7e6533f  new.parquet' | sha256sum -c
+          ts/bin/python eia930/slice.py old.parquet > old.json
+          ts/bin/python eia930/slice.py new.parquet > new.json
+          node eia930/compare.cjs old.json new.json | tee changes.json
+          diff -u gridchecks-v1/gluonts_eval/pudl-comparison.json changes.json
+          echo 'The lab replayed PUDL Knowledge PR 1. Across 720 hours, 65 reported values changed and four exact matches disappeared. This run is initiated by the lab.' >> "$GITHUB_STEP_SUMMARY"
+
