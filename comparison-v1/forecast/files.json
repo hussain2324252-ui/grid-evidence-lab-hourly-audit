@@ -1,0 +1,17 @@
+[
+  {
+    "id": 1,
+    "file": "EIA930_BALANCE_2025_Jul_Dec.csv",
+    "sha256": "1146158b972439db7c7f4cc7d0491e07644ddbf244d03b8ecb44cb2c833d10f1"
+  },
+  {
+    "id": 2,
+    "file": "EIA930_BALANCE_2026_Jan_Jun.csv",
+    "sha256": "c4ee108252941b43117f6284bd2aa0d7f9a27cfdc9089ff4e2ba66d553b9beec"
+  },
+  {
+    "id": 3,
+    "file": "EIA930_BALANCE_2026_Jul_Dec.csv",
+    "sha256": "3b2165f961a2292a37df533ce74f442459e6ca6caa12fad17924983fc940be19"
+  }
+]

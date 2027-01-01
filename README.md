@@ -6,6 +6,7 @@ Grid Evidence Lab offers offline Python, JavaScript and SQLite checks for hourly
 
 | Research question | Reproduce it | Inspect the results |
 | --- | --- | --- |
+| What changes when we widen the peak window or exclude major event days? | [Two comparison studies with standalone tools](comparison-v1/README.md) | [Peak window](https://lab.sustainaius.com/peak-window/) · [State outages](https://lab.sustainaius.com/state-check/) |
 | Can an unchanged peak count hide hourly revisions? | [Gridshift 1.1 • 5,784 pairs, two PUDL editions and a GridStatus check](gridchecks-v1/README.md) | [Replicate a day](https://www.sustainaius.com/grid-simulation/verify/) · [Before and after the game](https://www.sustainaius.com/grid-simulation/study/) |
 | Did either peak match the published hour? | [Peak Check Reference Hours 1.1](https://lab.sustainaius.com/peak-check/reference/) | [All 21 answers and source reports](api/reference_hours.csv) |
 | Did more readings lower the average, and do all three areas meet their margins together? | [Two reporting checks](reporting-v1/README.md) | [California pair data](reporting-v1/california.csv) |
