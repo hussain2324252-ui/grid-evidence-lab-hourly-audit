@@ -1,0 +1,4 @@
+#!/bin/bash
+set -euo pipefail
+python3 -B temperature_demo.py > Temperature_build.txt
+cat Temperature_build.txt

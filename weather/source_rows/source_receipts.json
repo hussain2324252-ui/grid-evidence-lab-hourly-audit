@@ -1,0 +1,44 @@
+[
+  {
+    "file": "2024_72494023234.csv",
+    "source_url": "https://noaa-global-hourly-pds.s3.amazonaws.com/2024/72494023234.csv",
+    "bytes": 7505017,
+    "sha256": "d88a869e9a37e80c94a70d8dc038038f75d58146b2c752a2a3fb6c8f36bf0dcd",
+    "extracted_records": 140
+  },
+  {
+    "file": "2024_72295023174.csv",
+    "source_url": "https://noaa-global-hourly-pds.s3.amazonaws.com/2024/72295023174.csv",
+    "bytes": 8164095,
+    "sha256": "509265f8e35d389fb02f66604cc5df20be3ca10868a27cb5202fbdd2b24b28b4",
+    "extracted_records": 122
+  },
+  {
+    "file": "2024_72254013904.csv",
+    "source_url": "https://noaa-global-hourly-pds.s3.amazonaws.com/2024/72254013904.csv",
+    "bytes": 8200268,
+    "sha256": "5a9451323720bc6cbc29b8e166ab745f621bdbe7580cb3117a439aa4e6127879",
+    "extracted_records": 133
+  },
+  {
+    "file": "2024_72259003927.csv",
+    "source_url": "https://noaa-global-hourly-pds.s3.amazonaws.com/2024/72259003927.csv",
+    "bytes": 7808227,
+    "sha256": "acec0cb05e221539870d6821817424efb5b4e49f9776466aa30cb98cd2618cc7",
+    "extracted_records": 126
+  },
+  {
+    "file": "EIA930_BALANCE_2024_Jan_Jun.csv",
+    "source_url": "https://www.eia.gov/electricity/gridmonitor/sixMonthFiles/EIA930_BALANCE_2024_Jan_Jun.csv",
+    "bytes": 41742812,
+    "sha256": "26768c495c3ba987e29d79df2e40d4e741f9dbcff086f53c12ff774465756a10",
+    "extracted_records": 102
+  },
+  {
+    "file": "EIA930_BALANCE_2024_Jul_Dec.csv",
+    "source_url": "https://www.eia.gov/electricity/gridmonitor/sixMonthFiles/EIA930_BALANCE_2024_Jul_Dec.csv",
+    "bytes": 47928993,
+    "sha256": "a602a8e577cfdd2fa3083413eaa4dd8ba7f0d2b26a2986f8f6d22917465ea49f",
+    "extracted_records": 54
+  }
+]
