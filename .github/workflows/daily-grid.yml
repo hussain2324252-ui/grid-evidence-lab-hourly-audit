@@ -1,4 +1,4 @@
-name: Daily grid calculator checks
+name: Twice-daily grid calculator checks
 on:
   schedule:
     - cron: '43 4,16 * * *'
@@ -40,6 +40,49 @@ jobs:
               git show FETCH_HEAD:observations.csv > "$RUNNER_TEMP/prior.csv"
             fi
           fi
+      - name: Get published demand and forecasts if an EIA key is configured
+        shell: bash
+        env:
+          EIA_API_KEY: ${{ secrets.EIA_API_KEY }}
+        run: |
+          python3 -I -B - <<'PY'
+          import datetime as dt, json, os, hashlib
+          from pathlib import Path
+          from urllib.parse import urlencode
+          from urllib.request import HTTPRedirectHandler, Request, build_opener
+          from urllib.error import HTTPError
+
+          class NoRedirect(HTTPRedirectHandler):
+              def redirect_request(self,*args,**kwargs):return None
+
+          def obtain():
+              # Keep the optional key in this isolated step. The response is restricted to the six areas.
+              key=os.environ.pop('EIA_API_KEY','').strip()
+              if not key:return
+              day=dt.datetime.now(dt.timezone.utc).date()
+              a=day-dt.timedelta(days=2)
+              b=day-dt.timedelta(days=1)
+              args={'frequency':'hourly','data[0]':'value','start':str(a)+'T00','end':str(b)+'T23','length':600}
+              for i,area in enumerate(('CISO','PJM','AECI','DUK','CPLE','CPLW')):args[f'facets[respondent][{i}]']=area
+              for i,typ in enumerate(('D','DF')):args[f'facets[type][{i}]']=typ
+              target='https://api.eia.gov/v2/electricity/rto/region-data/data/?'+urlencode(args)
+              req=Request(target,headers={'X-Api-Key':key,'Accept':'application/json'})
+              with build_opener(NoRedirect()).open(req, timeout=30) as resp:
+                  data=resp.read(1500001)
+                  if resp.status!=200 or resp.url!=target or len(data)>1500000:raise ValueError()
+              v=json.loads(data)['response']
+              if not v['data'] or len(v['data'])!=int(v['total']) or len(v['data'])>576:raise ValueError()
+              keys=('respondent','period','type','value','value-units')
+              result={'sha256':hashlib.sha256(data).hexdigest(),'data':[{k:r[k] for k in keys} for r in v['data']]}
+              (Path(os.environ['RUNNER_TEMP'])/'region-read.json').write_text(json.dumps(result))
+
+          try:obtain()
+          except HTTPError as exc:
+              print('::warning::EIA API returned HTTP '+str(exc.code)+'. Public balance files will be checked.')
+          except Exception as exc:
+              print('::warning::EIA API unavailable ('+type(exc).__name__+'). Public balance files will be checked.')
+
+          PY
       - name: Recompute examples and check public coverage
         shell: bash
         run: |
@@ -198,7 +241,33 @@ jobs:
                   except Exception:pass
               return kind
 
+          def validated_series(data,areas,before,recent):
+              cells={}
+              for row in data:
+                  t=dt.datetime.strptime(row['period'],'%Y-%m-%dT%H')
+                  code=row['respondent']
+                  field=row['type']
+                  if code not in areas or t.date() not in (before,recent) or field not in ('D','DF'):raise ValueError('Unexpected series')
+                  if row['value-units'] not in ('megawatthours','megawatt hours','megawatts','MWh','MW'):raise ValueError('Units')
+                  key=(code,t.strftime('%Y-%m-%dT%H'))
+                  h=cells.setdefault(key,{})
+                  if field in h:raise ValueError('Duplicate row')
+                  val=float(row['value']) if row['value'] is not None else 0
+                  h[field]=val if math.isfinite(val) and val>0 and val<=1000000 else None
+              good={k:(r['D'],r['DF']) for k,r in cells.items() if r.get('D') and r.get('DF')}
+              return good
+
           def get_grid_data(areas,before,recent):
+              active=Path(os.environ['RUNNER_TEMP'])/'region-read.json'
+              if active.exists():
+                  try:
+                      result=json.loads(active.read_text())
+                      rows=validated_series(result['data'],areas,before,recent)
+                      if rows:
+                          lines.append('| EIA Open Data · fresh response | SHA-256 '+result['sha256']+' |')
+                          return rows,'EIA Open Data v2'
+                  except Exception as exc:
+                      print('::warning::Data validation failed for EIA API, checking the Balance CSV')
               import csv
               rows={}
               periods=sorted(set(str(x.year)+('_Jan_Jun' if x.month<=6 else '_Jul_Dec')
@@ -371,8 +440,7 @@ jobs:
           lines.extend(['','Checks needing attention — '+(', '.join(failures) or 'calculator checks passed. See source status and warnings above.'),'',
                         'EIA observations use UTC hour endings. Every dated output is a separate retrieval. No score for a partial day. A difference between downloads does not establish when a forecast was first issued. The separate archive uses reported demand and forecast in MWh over one hour, numerically equal to mean MW. The operator comparison uses the latest available values and UTC interval starts. Missing data stay missing. A delayed federal feed is separate from the operator series.'])
           text='\n'.join(lines)+'\n'
-          summary=text.replace('(secondary.', '(https://github.com/'+os.environ['GITHUB_REPOSITORY']+'/blob/calculator-results/secondary.')
-          Path(os.environ['GITHUB_STEP_SUMMARY']).write_text(summary.replace('(operator.csv)', '(https://github.com/'+os.environ['GITHUB_REPOSITORY']+'/blob/calculator-results/operator.csv)').replace('(observations.csv)', '(https://github.com/'+os.environ['GITHUB_REPOSITORY']+'/blob/calculator-results/observations.csv)'))
+          Path(os.environ['GITHUB_STEP_SUMMARY']).write_text(text.replace('(operator.csv)', '(https://github.com/'+os.environ['GITHUB_REPOSITORY']+'/blob/calculator-results/operator.csv)').replace('(observations.csv)', '(https://github.com/'+os.environ['GITHUB_REPOSITORY']+'/blob/calculator-results/observations.csv)'))
           Path(os.environ['RUNNER_TEMP'],'daily.md').write_text(text)
           if failures: raise SystemExit(1)
 
