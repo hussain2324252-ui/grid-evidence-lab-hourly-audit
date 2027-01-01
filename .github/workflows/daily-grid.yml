@@ -479,6 +479,17 @@ jobs:
               lines.append('| EIA Open Data | Unavailable ('+reason+'). No replacement data used. |')
           lines.extend(['','Checks needing attention — '+(', '.join(failures) or 'calculator checks passed. See source status and warnings above.'),'',
                         'EIA observations use UTC hour endings. Every dated output is a separate retrieval. No score for a partial day. A difference between downloads does not establish when a forecast was first issued. The separate archive uses reported demand and forecast in MWh over one hour, numerically equal to mean MW. The operator comparison uses the latest available values and UTC interval starts. Missing data stay missing. A delayed federal feed is separate from the operator series.'])
+          # Reuse the published, public-only observations from this run. No new data request.
+          sample=Path(os.environ['RUNNER_TEMP'],'observations.csv')
+          if sample.is_file() and sample.stat().st_size:
+              try:
+                  check=subprocess.run(['python3','-I','-B','comparison-v1/forecast/daily.py',str(sample)],capture_output=True,text=True,timeout=10,check=True)
+                  lines.extend(['',check.stdout.strip(),'','[Try a local-day case](https://lab.sustainaius.com/peak-window/) · [State outage comparisons](https://lab.sustainaius.com/state-check/)'])
+              except (OSError,subprocess.SubprocessError):
+                  lines.extend(['','Peak window withheld because input validation did not complete.'])
+                  print('::warning::Peak window validation did not complete')
+          else:
+              lines.extend(['','Peak window withheld because this run had no direct observations.'])
           text='\n'.join(lines)+'\n'
           Path(os.environ['GITHUB_STEP_SUMMARY']).write_text(text.replace('(operator.csv)', '(https://github.com/'+os.environ['GITHUB_REPOSITORY']+'/blob/calculator-results/operator.csv)').replace('(observations.csv)', '(https://github.com/'+os.environ['GITHUB_REPOSITORY']+'/blob/calculator-results/observations.csv)'))
           Path(os.environ['RUNNER_TEMP'],'daily.md').write_text(text)
