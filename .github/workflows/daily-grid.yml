@@ -63,6 +63,7 @@ jobs:
                   print(label,detail)
                   lines.append(f'| {label} | {detail} |')
               except Exception as e:
+                  if isinstance(e,ModuleNotFoundError):print('Missing dependency',e.name)
                   print('::warning::'+label+' unavailable or failed ('+type(e).__name__+')')
                   lines.append(f'| {label} | Unavailable or failed |')
                   failures.append(label)
@@ -266,7 +267,11 @@ jobs:
                             'retrieved_utc':dt.datetime.now(dt.timezone.utc).isoformat(timespec='seconds')}
                   try:import pyarrow
                   except ModuleNotFoundError:
-                      subprocess.run([sys.executable,'-m','pip','install','-q','--only-binary=:all:','--disable-pip-version-check','--retries','1','--timeout','20','pyarrow==24.0.0'],timeout=70,check=True)
+                      pyroot=base/'grid-deps'
+                      subprocess.run([sys.executable,'-m','pip','install','--target',str(pyroot),'--only-binary=:all:','--disable-pip-version-check','--retries','1','--timeout','20','pyarrow==24.0.0'],timeout=75,check=True)
+                      sys.path.insert(0,str(pyroot))
+                      import importlib
+                      importlib.invalidate_caches()
                   data=extract_delayed(raw,areas)
                   with path.open('w') as f:
                       w=csv.writer(f)
@@ -306,7 +311,7 @@ jobs:
               if len(good)<len(areas)*48:
                   item('Archive availability',lambda:fallback(areas))
               if not good:
-                  lines.append('| Fresh federal data | Unavailable for these two days. The archive is shown under its original dates. |')
+                  lines.append('| Fresh federal data | Unavailable for these two days. Any archive results carry their original dates. |')
                   print('::warning::EIA data unavailable for selected days')
                   return
               old={}
