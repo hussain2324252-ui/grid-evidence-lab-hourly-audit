@@ -58,27 +58,41 @@ jobs:
           def obtain():
               # Keep the optional key in this isolated step. The response is restricted to the six areas.
               key=os.environ.pop('EIA_API_KEY','').strip()
-              if not key:return
+              if not key:
+                  print('::notice::EIA_API_KEY is not configured. Checking public balance files.')
+                  return
               day=dt.datetime.now(dt.timezone.utc).date()
               a=day-dt.timedelta(days=2)
               b=day-dt.timedelta(days=1)
               args={'frequency':'hourly','data[0]':'value','start':str(a)+'T00','end':str(b)+'T23','length':600}
               for i,area in enumerate(('CISO','PJM','AECI','DUK','CPLE','CPLW')):args[f'facets[respondent][{i}]']=area
               for i,typ in enumerate(('D','DF')):args[f'facets[type][{i}]']=typ
-              target='https://api.eia.gov/v2/electricity/rto/region-data/data/?'+urlencode(args)
-              req=Request(target,headers={'X-Api-Key':key,'Accept':'application/json'})
+              # EIA v2 requires api_key in the query. Never log the URL, raw body or exception text.
+              target='https://api.eia.gov/v2/electricity/rto/region-data/data/?'+urlencode({'api_key':key,**args})
+              req=Request(target,headers={'Accept':'application/json','User-Agent':'GridEvidenceLab-check/1.0 (automated calculator verification)'})
               with build_opener(NoRedirect()).open(req, timeout=30) as resp:
                   data=resp.read(1500001)
                   if resp.status!=200 or resp.url!=target or len(data)>1500000:raise ValueError()
               v=json.loads(data)['response']
               if not v['data'] or len(v['data'])!=int(v['total']) or len(v['data'])>576:raise ValueError()
               keys=('respondent','period','type','value','value-units')
-              result={'sha256':hashlib.sha256(data).hexdigest(),'data':[{k:r[k] for k in keys} for r in v['data']]}
+              rows=[{k:r[k] for k in keys} for r in v['data']]
+              if key in json.dumps(rows):raise ValueError()
+              # Hash only the selected measurements. EIA can echo request parameters in its envelope.
+              canonical=json.dumps(rows,sort_keys=True,separators=(',',':')).encode()
+              result={'sha256':hashlib.sha256(canonical).hexdigest(),'data':rows}
               (Path(os.environ['RUNNER_TEMP'])/'region-read.json').write_text(json.dumps(result))
+              print('EIA API returned HTTP 200. Validating demand and forecast pairs.')
 
           try:obtain()
           except HTTPError as exc:
-              print('::warning::EIA API returned HTTP '+str(exc.code)+'. Public balance files will be checked.')
+              detail=''
+              try:
+                  label=json.loads(exc.read(4096)).get('error',{}).get('code','')
+                  if label in {'API_KEY_INVALID','API_KEY_MISSING','API_KEY_UNAUTHORIZED','API_KEY_DISABLED','OVER_RATE_LIMIT','API_KEY_UNVERIFIED'}:
+                      detail=' '+label
+              except Exception:pass
+              print('::warning::EIA API returned HTTP '+str(exc.code)+detail+'. Public balance files will be checked.')
           except Exception as exc:
               print('::warning::EIA API unavailable ('+type(exc).__name__+'). Public balance files will be checked.')
 
@@ -264,7 +278,7 @@ jobs:
                       result=json.loads(active.read_text())
                       rows=validated_series(result['data'],areas,before,recent)
                       if rows:
-                          lines.append('| EIA Open Data · fresh response | SHA-256 '+result['sha256']+' |')
+                          lines.append('| EIA Open Data · fresh response | Selected rows SHA-256 '+result['sha256']+' |')
                           return rows,'EIA Open Data v2'
                   except Exception as exc:
                       print('::warning::Data validation failed for EIA API, checking the Balance CSV')
