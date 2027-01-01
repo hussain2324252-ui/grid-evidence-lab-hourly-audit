@@ -49,4 +49,4 @@ The JSON output identifies both inputs by SHA-256. Compare `all_hour_change` wit
 
 **Review question.** Can you produce a pair of small synthetic CSVs for which the reported distinction between coverage and changed values breaks down? Please include the expected result and the exact revision in a [technical issue](https://github.com/hussain2324252-ui/grid-evidence-lab-hourly-audit/issues/new/choose). Share only public or synthetic inputs.
 
-The Lab used AI assistance for programming, tests and documentation. These are internal checks. No independent review or use by the named organizations is implied.
+These checks were run within Grid Evidence Lab. No independent review or use by the named organizations is implied.

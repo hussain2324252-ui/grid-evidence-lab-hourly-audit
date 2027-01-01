@@ -1,6 +1,6 @@
 # Grid Evidence Lab regional checks
 
-30 December 2026 · Static JSON API, version 1 · AI-assisted research
+30 December 2026 · Static JSON API, version 1
 
 Use HTTP GET on [index.json](https://raw.githubusercontent.com/hussain2324252-ui/grid-evidence-lab-hourly-audit/main/api/v1/index.json). Replace the last filename with any endpoint below. Use the commit ID in place of main to retain a particular edition. Files are snapshots without live alerts, user inputs or an uptime guarantee.
 

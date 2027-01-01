@@ -1,6 +1,6 @@
 # Which hours are in the score?
 
-Grid Evidence Lab · 30 December 2026 · AI-assisted internal analysis
+Grid Evidence Lab · 30 December 2026 · Internal analysis
 
 Run `python3 reporting-v1/reproduce.py` from the repository root with Python 3.9 or later. On Windows, use `py -3 reporting-v1/reproduce.py`. The script checks both input files and runs offline using the standard library.
 

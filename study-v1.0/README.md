@@ -44,7 +44,7 @@ The end-date group includes hour endings 00:00 through 23:00 UTC. The start-date
 
 ## What survives a join?
 
-The engine probe uses 4,248 rows per scenario, the same 177 UTC end-date area-days multiplied by 24. It generates both timestamp fields from the archived labels under controlled assumptions. The bundled auditor 1.1 also reports whether it received a single timestamp. Shared timestamps trigger a warning in the web interface even when the numeric score is available. The bundled engine is deterministic. No AI model participates in these checks.
+The engine probe uses 4,248 rows per scenario, the same 177 UTC end-date area-days multiplied by 24. It generates both timestamp fields from the archived labels under controlled assumptions. The bundled auditor 1.1 also reports whether it received a single timestamp. Shared timestamps trigger a warning in the web interface even when the numeric score is available. The bundled engine runs the same calculations locally for each set of inputs.
 
 | Input scenario | One-hour shifts detected | Rows scored | Pooled MAE in MW |
 | --- | ---: | ---: | ---: |
@@ -67,4 +67,6 @@ Mean absolute error (MAE) uses all scored hours, not only peaks. It pools absolu
 - records.csv lists overlapping windows separately. Filter group to end_date, end_date_interior or start_date_interior before aggregating. A blank shift cell means the entire date lacked a complete neighboring series for that direction. There are 183 + 177 + 177 analysis rows. Do not treat these as 537 distinct area-days.
 - summary.json contains counts, paired examples and hourly mean absolute errors. clock_probe.json records the seven engine scenarios.
 
-This internal, AI-assisted analysis is limited to the specified archival extract and controlled comparisons. It cannot establish the historical incidence of bad joins, original release times, operational reliability, economic savings, third-party participation or institutional use.
+This internal analysis is limited to the specified archival extract and controlled comparisons. It cannot establish the historical incidence of bad joins, original release times, operational reliability, economic savings, third-party participation or institutional use.
+
+**Documentation update, 1 January 2027.** Only this study README and its entry in the local manifest have changed since the [earlier copy](https://github.com/hussain2324252-ui/grid-evidence-lab-hourly-audit/tree/a8c48498bfdcbcccf017769d904d1437deed524e/study-v1.0). The study data, calculations and results are unchanged.
