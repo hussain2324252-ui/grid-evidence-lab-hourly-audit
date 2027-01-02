@@ -1,6 +1,6 @@
 # Grid calculator checks
 
-2027-01-01 22:26 UTC · [Run log](https://github.com/hussain2324252-ui/grid-evidence-lab-hourly-audit/actions/runs/53209202553) · [Tracker](https://www.sustainaius.com/forecast-log/) · [Replay](https://www.sustainaius.com/forecast-replay/)
+2027-01-02 11:45 UTC · [Run log](https://github.com/hussain2324252-ui/grid-evidence-lab-hourly-audit/actions/runs/53292772903) · [Tracker](https://www.sustainaius.com/forecast-log/) · [Replay](https://www.sustainaius.com/forecast-replay/)
 
 Automated checks of archived examples and public data. These runs do not establish outside use, publication at issue or forecasting skill.
 
@@ -19,17 +19,17 @@ Automated checks of archived examples and public data. These runs do not establi
 | Peak Check | Passed for both peaks in three areas |
 | Original comparison archive including optional case | Passed |
 | Forecast Replay | Page reachable, example values present, recomputed margins +8 and -26 MW |
-| Operator comparison to last saved copy | 334 shared, 0 revised, 0 added, 0 absent, mean absolute gap change +0.00 MW on shared hours |
+| Operator comparison to last saved copy | 334 shared, 0 revised, 17 added, 0 absent, mean absolute gap change +0.00 MW on shared hours |
 | Operator input | [California pairs used for comparison](operator.csv) |
-| Tracker copy (UTC) | 2027-01-01 06:16 |
+| Tracker copy (UTC) | 2027-01-01 23:56 |
 | Feed status | Ready |
-| California operator and forecast | 334 of 408 listed hours paired |
-| Latest operator pair, start (UTC) | 2027-01-01 05:00 |
-| Previous 24 hours including that start | 24 pairs, mean absolute gap 2,327.13 MW |
-| Snapshot SHA-256 | 17d1988cef541fbb904ac44a5be9c3e9e2c5e4f83793dd1832b3a1f7d0964555 |
+| California operator and forecast | 351 of 432 listed hours paired |
+| Latest operator pair, start (UTC) | 2027-01-01 22:00 |
+| Previous 24 hours including that start | 24 pairs, mean absolute gap 1,371.71 MW |
+| Snapshot SHA-256 | 85810ebb4811e8155e4f1d72f7e4305994ea9b905eed265e480e206772cd5877 |
 | Public tracker | Parsed |
 | EIA API request | HTTP 200 |
-| EIA Open Data · fresh response | Selected rows SHA-256 8abafb5ec524a7925568808bf6c70231bc83827a86a2c1d31bf579c78f2582c0 |
+| EIA Open Data · fresh response | Selected rows SHA-256 8e897704d0d8144922e6682ff41991940034064a2c43d7437d7cd76fec789933 |
 | Delayed EIA-930 archive | [Catalyst Cooperative PUDL](https://docs.catalyst.coop/pudl/en/stable/data_sources/eia930.html) · [Archived hours](secondary.csv) · [Receipt](secondary.json) |
 | Most recent paired UTC end in this archive | 2026-12-06T08:00 · kept separate from direct data |
 | Archived CISO · 2026-12-05 | 24/24 · mean absolute gap 3,070.83 MW · historical only |
@@ -39,19 +39,19 @@ Automated checks of archived examples and public data. These runs do not establi
 | Archived CPLE · 2026-12-05 | 24/24 · mean absolute gap 92.38 MW · historical only |
 | Archived CPLW · 2026-12-05 | 24/24 · mean absolute gap 7.54 MW · historical only |
 | Archive availability | Archive unchanged since the last saved copy |
-| EIA source | EIA Open Data v2 · 287 of 288 pairs, UTC hour endings |
-| 2026-12-30 · CISO | 24/24 · mean absolute gap 1,618.33 MW · 0 changed on 24 shared hours |
-| 2026-12-30 · PJM | 24/24 · mean absolute gap 2,921.50 MW · 0 changed on 24 shared hours |
-| 2026-12-30 · AECI | 24/24 · mean absolute gap 100.96 MW · 17 changed on 24 shared hours |
-| 2026-12-30 · DUK | 23/24 · mean withheld · 0 changed on 23 shared hours |
-| 2026-12-30 · CPLE | 24/24 · mean absolute gap 466.42 MW · 0 changed on 24 shared hours |
-| 2026-12-30 · CPLW | 24/24 · mean absolute gap 20.12 MW · 0 changed on 24 shared hours |
+| EIA source | EIA Open Data v2 · 266 of 288 pairs, UTC hour endings |
 | 2026-12-31 · CISO | 24/24 · mean absolute gap 2,300.25 MW · 0 changed on 24 shared hours |
 | 2026-12-31 · PJM | 24/24 · mean absolute gap 3,286.29 MW · 0 changed on 24 shared hours |
-| 2026-12-31 · AECI | 24/24 · mean absolute gap 79.21 MW · 17 changed on 24 shared hours |
-| 2026-12-31 · DUK | 24/24 · mean absolute gap 258.54 MW · 16 changed on 24 shared hours |
-| 2026-12-31 · CPLE | 24/24 · mean absolute gap 155.92 MW · 18 changed on 24 shared hours |
-| 2026-12-31 · CPLW | 24/24 · mean absolute gap 17.25 MW · 18 changed on 24 shared hours |
+| 2026-12-31 · AECI | 24/24 · mean absolute gap 79.21 MW · 0 changed on 24 shared hours |
+| 2026-12-31 · DUK | 24/24 · mean absolute gap 258.54 MW · 0 changed on 24 shared hours |
+| 2026-12-31 · CPLE | 24/24 · mean absolute gap 155.92 MW · 0 changed on 24 shared hours |
+| 2026-12-31 · CPLW | 24/24 · mean absolute gap 17.25 MW · 0 changed on 24 shared hours |
+| 2027-01-01 · CISO | 24/24 · mean absolute gap 1,398.62 MW · no shared hours |
+| 2027-01-01 · PJM | 24/24 · mean absolute gap 2,634.08 MW · no shared hours |
+| 2027-01-01 · AECI | 24/24 · mean absolute gap 45.46 MW · no shared hours |
+| 2027-01-01 · DUK | 24/24 · mean absolute gap 228.00 MW · no shared hours |
+| 2027-01-01 · CPLE | 13/24 · mean withheld · no shared hours |
+| 2027-01-01 · CPLW | 13/24 · mean withheld · no shared hours |
 | Source | [EIA hourly region data](https://www.eia.gov/electricity/gridmonitor/) · [Saved input pairs](observations.csv) |
 
 Checks needing attention — calculator checks passed. See source status and warnings above.
@@ -68,18 +68,18 @@ A strict reversal requires a negative fixed gap and a positive daily gap. The ±
 
 | Area | UTC date | HE | F (MW) | Fixed | ±1 | Day | Result |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | --- |
+| AECI | 2027-01-01 | 01 | 2,628 | -19 | -18 | -18 | No strict reversal |
+| DUK | 2027-01-01 | 13 | 15,934 | +317 | +332 | +332 | No strict reversal |
+| CPLE | 2027-01-01 | — | — | — | — | — | Hold · 13/24 hours |
+| CPLW | 2027-01-01 | — | — | — | — | — | Hold · 13/24 hours |
+| CISO | 2027-01-01 | 02 | 27,203 | +496 | +496 | +496 | No strict reversal |
+| PJM | 2027-01-01 | 00 | 111,906 | -4,930 | -4,930 | -4,930 | No strict reversal |
 | AECI | 2026-12-31 | 15 | 3,136 | -10 | +46 | +46 | Caught in ±1 |
 | DUK | 2026-12-31 | 13 | 16,607 | +541 | +541 | +541 | No strict reversal |
 | CPLE | 2026-12-31 | 13 | 10,507 | +72 | +72 | +72 | No strict reversal |
 | CPLW | 2026-12-31 | 14 | 918 | +46 | +46 | +46 | No strict reversal |
 | CISO | 2026-12-31 | 02 | 28,997 | -194 | -194 | +553 | Outside ±1 |
 | PJM | 2026-12-31 | 12 | 116,394 | -9,121 | -5,686 | -5,686 | No strict reversal |
-| AECI | 2026-12-30 | 15 | 3,470 | -26 | +55 | +55 | Caught in ±1 |
-| DUK | 2026-12-30 | — | — | — | — | — | Hold · 23/24 hours |
-| CPLE | 2026-12-30 | 13 | 9,603 | -252 | -252 | -252 | No strict reversal |
-| CPLW | 2026-12-30 | 14 | 880 | -5 | -5 | -5 | No strict reversal |
-| CISO | 2026-12-30 | 02 | 28,750 | +603 | +603 | +1,808 | No strict reversal |
-| PJM | 2026-12-30 | 23 | 111,147 | -2,798 | -2,798 | -2,798 | No strict reversal |
 
 This retrospective check uses the two latest UTC dates present for the selected areas. Forecast availability at issue is unverified.
 
